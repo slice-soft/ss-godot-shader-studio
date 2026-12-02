@@ -114,17 +114,74 @@ func test_spatial_add_multiply_contains_operations() -> void:
 	assert_contains(code, "ROUGHNESS =")
 
 
-func test_spatial_output_assigns_pbr_builtins() -> void:
+func test_spatial_output_assigns_connected_pbr_builtins() -> void:
 	var doc := ShaderGraphDocument.new()
 	doc.set_name("Test")
 	doc.set_shader_domain("spatial")
-	doc.add_node("output/spatial", Vector2.ZERO)
+	var col_id := doc.add_node("parameter/color", Vector2.ZERO)
+	var f_id := doc.add_node("parameter/float", Vector2(0, 100))
+	var out_id := doc.add_node("output/spatial", Vector2(300, 0))
+	doc.get_node(col_id).set_property("param_name", "tint")
+	doc.get_node(f_id).set_property("param_name", "rough")
+	doc.add_edge(col_id, "value", out_id, "albedo")
+	doc.add_edge(f_id, "value", out_id, "roughness")
 	var result := compiler.compile_gd(doc)
 	var code: String = result["shader_code"]
-	assert_contains(code, "ALBEDO =")
-	assert_contains(code, "ROUGHNESS =")
-	assert_contains(code, "METALLIC =")
-	assert_contains(code, "ALPHA =")
+	assert_true(result["success"])
+	assert_contains(code, "ALBEDO = tint.xyz;")
+	assert_contains(code, "ROUGHNESS = rough;")
+
+
+## Writing ALPHA moves a spatial material to the transparent pipeline and writing
+## NORMAL_MAP enables normal mapping, so unconnected optional ports must be omitted.
+func test_spatial_output_omits_unconnected_optional_ports() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_name("Test")
+	doc.set_shader_domain("spatial")
+	var f_id := doc.add_node("parameter/float", Vector2.ZERO)
+	var out_id := doc.add_node("output/spatial", Vector2(300, 0))
+	doc.get_node(f_id).set_property("param_name", "rough")
+	doc.add_edge(f_id, "value", out_id, "roughness")
+	var code: String = compiler.compile_gd(doc)["shader_code"]
+	assert_contains(code, "ROUGHNESS = rough;")
+	for builtin in ["ALBEDO", "METALLIC", "EMISSION", "NORMAL_MAP", "ALPHA", "AO"]:
+		assert_not_contains(code, builtin + " =", builtin + " must not be written when unconnected")
+
+
+func test_output_inline_value_is_still_emitted() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_name("Test")
+	doc.set_shader_domain("spatial")
+	var out_id := doc.add_node("output/spatial", Vector2.ZERO)
+	doc.get_node(out_id).set_property("metallic", "1.0")
+	var code: String = compiler.compile_gd(doc)["shader_code"]
+	assert_contains(code, "METALLIC = 1.0;")
+	assert_not_contains(code, "ALPHA =")
+
+
+func test_canvas_output_omits_unconnected_color() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_name("Test")
+	doc.set_shader_domain("canvas_item")
+	doc.add_node("output/canvas_item", Vector2.ZERO)
+	var code: String = compiler.compile_gd(doc)["shader_code"]
+	assert_not_contains(code, "COLOR =")
+	assert_not_contains(code, "NORMAL_MAP =")
+	assert_not_contains(code, "NORMAL_MAP_DEPTH =")
+
+
+func test_particles_output_omits_unconnected_active() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_name("Test")
+	doc.set_shader_domain("particles")
+	var v_id := doc.add_node("parameter/vec3", Vector2.ZERO)
+	var out_id := doc.add_node("output/particles", Vector2(300, 0))
+	doc.get_node(v_id).set_property("param_name", "vel")
+	doc.add_edge(v_id, "value", out_id, "velocity")
+	var code: String = compiler.compile_gd(doc)["shader_code"]
+	assert_contains(code, "VELOCITY = vel;")
+	assert_not_contains(code, "ACTIVE =")
+	assert_not_contains(code, "CUSTOM =")
 
 
 # ---- Canvas Item domain ----
@@ -152,9 +209,12 @@ func test_canvas_item_assigns_color() -> void:
 	var doc := ShaderGraphDocument.new()
 	doc.set_name("Test")
 	doc.set_shader_domain("canvas_item")
-	doc.add_node("output/canvas_item", Vector2.ZERO)
+	var c_id := doc.add_node("parameter/color", Vector2.ZERO)
+	var out_id := doc.add_node("output/canvas_item", Vector2(300, 0))
+	doc.get_node(c_id).set_property("param_name", "tint")
+	doc.add_edge(c_id, "value", out_id, "color")
 	var result := compiler.compile_gd(doc)
-	assert_contains(result["shader_code"], "COLOR =")
+	assert_contains(result["shader_code"], "COLOR = tint;")
 
 
 # ---- Particles domain ----
@@ -330,3 +390,49 @@ func _has_code(issues: Array, code: String) -> bool:
 		if (issue as Dictionary)["code"] == code:
 			return true
 	return false
+
+
+func test_unconnected_matrix_input_defaults_to_identity() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("spatial")
+	doc.add_node("matrix/transpose", Vector2.ZERO)
+	doc.add_node("output/spatial", Vector2(200, 0))
+	var code: String = compiler.compile_gd(doc)["shader_code"]
+	assert_contains(code, "transpose(_sgs_mat4_identity())")
+	assert_contains(code, "mat4 _sgs_mat4_identity()")
+
+
+# ---- Vector arithmetic (#44) ----
+
+func test_vector_arithmetic_nodes_are_registered() -> void:
+	var reg := Engine.get_singleton("NodeRegistry") as NodeRegistry
+	for prefix in ["vector2", "vector", "color"]:
+		for op in ["add", "subtract", "multiply", "divide", "min", "max", "scale", "mix", "clamp", "one_minus"]:
+			assert_not_null(reg.get_definition("%s/%s" % [prefix, op]), "%s/%s" % [prefix, op])
+
+
+func test_color_multiply_tints_albedo() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("spatial")
+	var a := doc.add_node("parameter/color", Vector2.ZERO)
+	var b := doc.add_node("parameter/color", Vector2(0, 100))
+	var mul := doc.add_node("vector/multiply", Vector2(200, 0))
+	var out := doc.add_node("output/spatial", Vector2(400, 0))
+	doc.get_node(a).set_property("param_name", "base")
+	doc.get_node(b).set_property("param_name", "tint")
+	doc.add_edge(a, "value", mul, "a")
+	doc.add_edge(b, "value", mul, "b")
+	doc.add_edge(mul, "result", out, "albedo")
+	var result := compiler.compile_gd(doc)
+	assert_true(result["success"], str(result["issues"]))
+	assert_contains(result["shader_code"], "vec3(base.xyz) * vec3(tint.xyz)")
+
+
+func test_vector_scale_splats_float_and_unconnected_defaults_are_valid() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("canvas_item")
+	var sc := doc.add_node("color/scale", Vector2.ZERO)
+	var out := doc.add_node("output/canvas_item", Vector2(200, 0))
+	doc.add_edge(sc, "result", out, "color")
+	var code: String = compiler.compile_gd(doc)["shader_code"]
+	assert_contains(code, "vec4(1.0) * 1.0;")
