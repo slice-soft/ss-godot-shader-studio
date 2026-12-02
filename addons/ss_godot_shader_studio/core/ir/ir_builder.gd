@@ -73,16 +73,6 @@ static func _zero_value_for_type(port_type: int) -> Dictionary:
 	return {"var_name": zero, "type": port_type}
 
 
-static func _resolved_stage(node: ShaderGraphNodeInstance, def: ShaderNodeDefinition) -> String:
-	if node.stage_scope == "vertex":
-		return "vertex"
-	if node.stage_scope == "fragment":
-		return "fragment"
-	if def.stage_support == SGSTypes.STAGE_VERTEX:
-		return "vertex"
-	return "fragment"
-
-
 static func _supports_stage_varyings(domain: String) -> bool:
 	return domain == "spatial" or domain == "canvas_item" or domain == "fullscreen"
 
@@ -100,15 +90,7 @@ static func build(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionar
 
 	# 1. Topological sort (Kahn's algorithm)
 	var sorted := _topological_sort(doc)
-	var node_stage_map: Dictionary = {}
-	for node_id in sorted:
-		var node := doc.get_node(node_id)
-		if node == null:
-			continue
-		var def := registry.get_definition(node.definition_id)
-		if def == null:
-			continue
-		node_stage_map[node_id] = _resolved_stage(node, def)
+	var node_stage_map: Dictionary = StageResolver.resolve(doc, registry)
 
 	# 2. Assign output variable names: "node_id::port_id" → IRValue
 	# Transparent nodes (reroute, subgraph) are skipped — they get their
@@ -148,6 +130,10 @@ static func build(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionar
 		var from_key := "%s::%s" % [edge.from_node_id, edge.from_port_id]
 		var to_key   := "%s::%s" % [edge.to_node_id, edge.to_port_id]
 		if not var_map.has(from_key):
+			continue
+		var from_node := doc.get_node(edge.from_node_id)
+		if from_node != null and StageResolver.is_stage_free(from_node.definition_id):
+			input_lookup[to_key] = var_map[from_key].duplicate()
 			continue
 		var from_stage := String(node_stage_map.get(edge.from_node_id, "fragment"))
 		var to_stage := String(node_stage_map.get(edge.to_node_id, "fragment"))
