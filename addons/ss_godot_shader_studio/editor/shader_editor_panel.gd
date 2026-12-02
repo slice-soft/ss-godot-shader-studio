@@ -49,6 +49,8 @@ const _DOMAIN_OUTPUT := {
 	"subgraph":    "",
 }
 
+var _render_mode_menu: MenuButton
+var _render_mode_ids: Array = []  # popup item id -> render mode name
 var _open_dialog: EditorFileDialog
 var _save_dialog: EditorFileDialog
 var _generated_dir_dialog: EditorFileDialog
@@ -102,6 +104,7 @@ func _ready() -> void:
 	_btn_save_as.pressed.connect(_on_save_as)
 	_btn_compile.pressed.connect(_on_compile)
 	_domain_option.item_selected.connect(_on_domain_selected)
+	_build_render_mode_menu()
 	_graph_canvas.node_selected_in_canvas.connect(_on_node_selected)
 	_graph_canvas.frame_selected_in_canvas.connect(_on_frame_selected)
 	_graph_canvas.graph_changed.connect(_on_graph_changed)
@@ -176,6 +179,7 @@ func _load_document_into_editor() -> void:
 	_compiler_output.clear_output()
 	_shader_preview.apply_shader("")
 	_sync_domain_dropdown()
+	_rebuild_render_mode_menu()
 	_refresh_document_state(true, true)
 
 
@@ -636,11 +640,68 @@ func _on_domain_selected(index: int) -> void:
 		return
 
 	_document.set_shader_domain(new_domain)
+	_document.set_render_modes(SGSRenderModes.filter_for_domain(new_domain, _document.get_render_modes()))
+	_rebuild_render_mode_menu()
 	_swap_output_node(new_domain)
 	_graph_canvas.load_document(_document)
 	_compiler_output.clear_output()
 	_shader_preview.apply_shader("")
 	_refresh_document_state(true, true)
+
+
+# ---- Render modes ----
+
+func _build_render_mode_menu() -> void:
+	_render_mode_menu = MenuButton.new()
+	_render_mode_menu.name = "RenderModeMenu"
+	_render_mode_menu.text = "Render Modes"
+	_render_mode_menu.flat = false
+	_render_mode_menu.tooltip_text = "Godot render_mode flags emitted for this graph."
+	var bar := _domain_option.get_parent()
+	bar.add_child(_render_mode_menu)
+	bar.move_child(_render_mode_menu, _domain_option.get_index() + 1)
+	var popup := _render_mode_menu.get_popup()
+	popup.hide_on_checkable_item_selection = false
+	popup.id_pressed.connect(_on_render_mode_id_pressed)
+	_rebuild_render_mode_menu()
+
+
+func _rebuild_render_mode_menu() -> void:
+	if _render_mode_menu == null:
+		return
+	var popup := _render_mode_menu.get_popup()
+	popup.clear()
+	_render_mode_ids.clear()
+	var domain := _document.get_shader_domain() if _document != null else "spatial"
+	var active: Array = _document.get_render_modes() if _document != null else []
+	for g in SGSRenderModes.groups_for_domain(domain):
+		var label: String = g["group"] + (" (one)" if g["exclusive"] else "")
+		popup.add_separator(label)
+		for mode in g["modes"]:
+			var id := _render_mode_ids.size()
+			_render_mode_ids.append(mode)
+			if g["exclusive"]:
+				popup.add_radio_check_item(mode, id)
+			else:
+				popup.add_check_item(mode, id)
+			popup.set_item_checked(popup.get_item_index(id), active.has(mode))
+	_render_mode_menu.disabled = _render_mode_ids.is_empty()
+	_render_mode_menu.text = "Render Modes" if active.is_empty() else "Render Modes (%d)" % active.size()
+
+
+func _on_render_mode_id_pressed(id: int) -> void:
+	if _document == null or id < 0 or id >= _render_mode_ids.size():
+		return
+	var mode: String = _render_mode_ids[id]
+	var domain := _document.get_shader_domain()
+	var modes: Array = _document.get_render_modes().duplicate()
+	if modes.has(mode):
+		modes.erase(mode)
+	else:
+		modes = SGSRenderModes.with_mode(domain, modes, mode)
+	_document.set_render_modes(modes)
+	_rebuild_render_mode_menu()
+	_refresh_document_state(false, true)
 
 
 func _swap_output_node(domain: String) -> void:

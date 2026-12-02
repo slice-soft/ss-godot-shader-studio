@@ -19,6 +19,11 @@ var compiler_template: String = ""
 var helper_functions: Array[String] = []
 ## Auto-injected uniform (e.g. hint_screen_texture). Keys: name, type, glsl_hint, default_value.
 var auto_uniform: Dictionary = {}
+## When set, every output of the node resolves directly to this expression and the
+## node emits no code. Used for sampler sources (screen/depth textures, TEXTURE):
+## Godot's shading language has no local sampler variables, so they must be
+## referenced by name.
+var alias_expression: String = ""
 
 
 func get_id() -> String:           return id

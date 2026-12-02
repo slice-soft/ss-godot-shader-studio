@@ -47,6 +47,9 @@ func _document_to_dict(doc: ShaderGraphDocument) -> Dictionary:
 		"shader_domain":  doc.get_shader_domain(),
 		"stage_config":   doc.get_stage_config(),
 	}
+	# Only written when set, so graphs without render modes keep their previous layout.
+	if not doc.get_render_modes().is_empty():
+		d["render_modes"] = doc.get_render_modes().duplicate()
 
 	var nodes_arr := []
 	for n in doc.get_all_nodes():
@@ -99,6 +102,11 @@ func _dict_to_document(d: Dictionary) -> ShaderGraphDocument:
 	if d.has("name"):          doc.set_name(d["name"])
 	if d.has("shader_domain"): doc.set_shader_domain(d["shader_domain"])
 	if d.has("stage_config"):  doc.set_stage_config(d["stage_config"])
+	if d.get("render_modes") is Array:
+		var modes: Array = []
+		for m in d["render_modes"]:
+			modes.append(str(m))
+		doc.set_render_modes(modes)
 	if d.has("parameters"):    doc.set_parameters(d["parameters"])
 	if d.has("subgraph_refs"): doc.set_subgraph_refs(d["subgraph_refs"])
 	if d.has("editor_state"):  doc.set_editor_state(d["editor_state"])

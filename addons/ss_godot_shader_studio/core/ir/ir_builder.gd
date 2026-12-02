@@ -83,16 +83,6 @@ static func _zero_value_for_type(port_type: int) -> Dictionary:
 	return {"var_name": zero, "type": port_type}
 
 
-static func _resolved_stage(node: ShaderGraphNodeInstance, def: ShaderNodeDefinition) -> String:
-	if node.stage_scope == "vertex":
-		return "vertex"
-	if node.stage_scope == "fragment":
-		return "fragment"
-	if def.stage_support == SGSTypes.STAGE_VERTEX:
-		return "vertex"
-	return "fragment"
-
-
 static func _supports_stage_varyings(domain: String) -> bool:
 	return domain == "spatial" or domain == "canvas_item" or domain == "fullscreen"
 
@@ -110,15 +100,7 @@ static func build(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionar
 
 	# 1. Topological sort (Kahn's algorithm)
 	var sorted := _topological_sort(doc)
-	var node_stage_map: Dictionary = {}
-	for node_id in sorted:
-		var node := doc.get_node(node_id)
-		if node == null:
-			continue
-		var def := registry.get_definition(node.definition_id)
-		if def == null:
-			continue
-		node_stage_map[node_id] = _resolved_stage(node, def)
+	var node_stage_map: Dictionary = StageResolver.resolve(doc, registry)
 
 	# 2. Assign output variable names: "node_id::port_id" → IRValue
 	# Transparent nodes (reroute, subgraph) are skipped — they get their
@@ -140,7 +122,9 @@ static func build(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionar
 			continue
 		for port in _effective_outputs(doc, node, registry):
 			var key := "%s::%s" % [node_id, port["id"]]
-			if node.definition_id.begins_with("parameter/"):
+			if not def.alias_expression.is_empty():
+				var_map[key] = {"var_name": def.alias_expression, "type": port["type"]}
+			elif node.definition_id.begins_with("parameter/"):
 				# Output var_name IS the uniform name — downstream nodes reference it directly.
 				var param_name: String = str(node.get_property("param_name")) \
 						if node.get_property("param_name") != null else ("param_%d" % _global_counter)
@@ -158,6 +142,10 @@ static func build(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionar
 		var from_key := "%s::%s" % [edge.from_node_id, edge.from_port_id]
 		var to_key   := "%s::%s" % [edge.to_node_id, edge.to_port_id]
 		if not var_map.has(from_key):
+			continue
+		var from_node := doc.get_node(edge.from_node_id)
+		if from_node != null and StageResolver.is_stage_free(from_node.definition_id):
+			input_lookup[to_key] = var_map[from_key].duplicate()
 			continue
 		var from_stage := String(node_stage_map.get(edge.from_node_id, "fragment"))
 		var to_stage := String(node_stage_map.get(edge.to_node_id, "fragment"))
@@ -273,6 +261,7 @@ static func build(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionar
 			continue
 
 		var transparent := (node.definition_id == "utility/reroute"
+				or not def.alias_expression.is_empty()
 				or node.definition_id.begins_with("parameter/")
 				or node.definition_id == "subgraph/input"
 				or node.definition_id == "subgraph/output")
@@ -302,6 +291,7 @@ static func build(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionar
 			ir_node["compiler_template"] = "float {result} = " + body + ";"
 
 		# Resolve inputs
+		var unset_optional: Array = []
 		for port in _effective_inputs(doc, node, registry):
 			var pid: String = port["id"]
 			var to_key := "%s::%s" % [node_id, pid]
@@ -309,6 +299,14 @@ static func build(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionar
 				ir_node["resolved_inputs"][pid] = _coerce_value_to_type(input_lookup[to_key], port["type"])
 			else:
 				ir_node["resolved_inputs"][pid] = _resolve_default(node, port)
+				if port.get("optional", false) and not _has_inline_value(node, pid):
+					unset_optional.append(pid)
+
+		# Output nodes: drop built-in assignments for optional ports nobody set, so
+		# Godot keeps its own default (writing ALPHA alone forces transparency).
+		if node.definition_id.begins_with("output/") and not unset_optional.is_empty():
+			ir_node["compiler_template"] = _strip_unset_lines(
+					ir_node["compiler_template"], unset_optional)
 
 		# Assign output vars
 		for port in _effective_outputs(doc, node, registry):
@@ -432,6 +430,9 @@ static func _expand_subgraph_doc(
 			continue
 		for port in _effective_outputs(sg_doc, node, registry):
 			var key := "%s::%s" % [node_id, port["id"]]
+			if not def.alias_expression.is_empty():
+				sg_var_map[key] = {"var_name": def.alias_expression, "type": port["type"]}
+				continue
 			sg_var_map[key] = {"var_name": "%s_t%d" % [prefix, _global_counter], "type": port["type"]}
 			_global_counter += 1
 
@@ -478,7 +479,10 @@ static func _expand_subgraph_doc(
 				outputs[out_name] = _zero_value_for_type(SubgraphContract.get_output_port_type(node))
 			continue
 
+		_collect_definition_extras(def, ir)
+
 		if node.definition_id == "utility/reroute" \
+				or not def.alias_expression.is_empty() \
 				or node.definition_id.begins_with("parameter/"):
 			continue  # transparent within subgraph too
 
@@ -519,6 +523,19 @@ static func _expand_subgraph_doc(
 			ir["fragment_nodes"].append(ir_node)
 
 	return outputs
+
+
+## Helpers and auto-uniforms of nodes living inside a subgraph must reach the parent
+## shader too; the top-level collection passes only see the parent's own nodes.
+static func _collect_definition_extras(def: ShaderNodeDefinition, ir: Dictionary) -> void:
+	for hf: String in def.helper_functions:
+		if not (ir["helper_functions"] as Array).has(hf):
+			ir["helper_functions"].append(hf)
+	if not def.auto_uniform.is_empty():
+		for u in ir["uniforms"]:
+			if u["name"] == def.auto_uniform["name"]:
+				return
+		ir["uniforms"].append(def.auto_uniform.duplicate())
 
 
 static func _load_subgraph(path: String) -> ShaderGraphDocument:
@@ -603,6 +620,25 @@ static func _resolve_default(node: ShaderGraphNodeInstance, port: Dictionary) ->
 		"mat3":  zero = "mat3(1.0)"
 		"mat4":  zero = MAT4_IDENTITY_CALL
 	return {"var_name": zero, "type": port_type}
+
+
+static func _has_inline_value(node: ShaderGraphNodeInstance, port_id: String) -> bool:
+	var v = node.get_property(port_id)
+	return v != null and str(v) != ""
+
+
+## Removes every template line that references one of the given input placeholders.
+static func _strip_unset_lines(tpl: String, port_ids: Array) -> String:
+	var kept: PackedStringArray = []
+	for line in tpl.split("\n"):
+		var drop := false
+		for pid in port_ids:
+			if line.contains("{%s}" % pid):
+				drop = true
+				break
+		if not drop:
+			kept.append(line)
+	return "\n".join(kept)
 
 
 static func _param_type_from_string(s: String) -> int:
