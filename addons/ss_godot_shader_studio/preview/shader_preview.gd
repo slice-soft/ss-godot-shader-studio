@@ -35,6 +35,14 @@ const _MAX_DIST: float     = 8.0
 enum PreviewMeshType { CAPSULE, SPHERE, BOX, PLANE, TORUS, CYLINDER }
 var _mesh_type: PreviewMeshType = PreviewMeshType.CAPSULE
 
+# Sky / fog previews: the graph becomes the preview world's sky, or the material
+# of a fog volume around the mesh.
+var _world_env: WorldEnvironment = null
+var _fog_volume: FogVolume = null
+var _notice: Label = null
+var _neutral_material: StandardMaterial3D = null
+const FOG_NEEDS_FORWARD_PLUS := "Fog preview needs the Forward+ renderer (volumetric fog)."
+
 # Toolbar buttons
 var _toolbar: HBoxContainer = null
 var _mode_dropdown: OptionButton = null
@@ -72,7 +80,79 @@ func _ready() -> void:
 	_color_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_viewport_2d.add_child(_color_rect)
 
+	_build_environment()
 	_build_toolbar()
+
+
+func _build_environment() -> void:
+	# Own 3D world: the sky and fog set up here must never touch the edited scene.
+	($SubViewport as SubViewport).own_world_3d = true
+	_world_env = WorldEnvironment.new()
+	_world_env.environment = Environment.new()
+	_node3d.add_child(_world_env)
+	_fog_volume = FogVolume.new()
+	_fog_volume.size = Vector3(2.4, 2.4, 2.4)
+	_fog_volume.visible = false
+	_node3d.add_child(_fog_volume)
+	_neutral_material = StandardMaterial3D.new()
+	_neutral_material.albedo_color = Color(0.8, 0.8, 0.8)
+	_neutral_material.metallic = 0.6
+	_neutral_material.roughness = 0.25
+	_notice = Label.new()
+	_notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_notice.custom_minimum_size = Vector2(220, 0)
+	_notice.visible = false
+	add_child(_notice)
+	_reset_environment()
+
+
+## Plain background, no sky shader, no fog: what spatial and 2D previews use.
+func _reset_environment() -> void:
+	var env := _world_env.environment
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.sky = null
+	env.volumetric_fog_enabled = false
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_BG
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
+	_fog_volume.visible = false
+	_fog_volume.material = null
+	_notice.visible = false
+
+
+func _show_sky(shader: Shader) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	var sky := Sky.new()
+	sky.sky_material = mat
+	var env := _world_env.environment
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	# A shiny neutral mesh shows the sky's lighting and reflections.
+	_mesh.material_override = _neutral_material
+
+
+func _show_fog(shader: Shader) -> void:
+	var env := _world_env.environment
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.18, 0.2, 0.24)
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.0  # only the volume adds fog
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	_fog_volume.material = mat
+	_fog_volume.visible = true
+	_mesh.material_override = _neutral_material
+	if not fog_is_supported():
+		_notice.text = FOG_NEEDS_FORWARD_PLUS
+		_notice.visible = true
+
+
+static func fog_is_supported() -> bool:
+	return str(ProjectSettings.get_setting("rendering/renderer/rendering_method", "forward_plus")) == "forward_plus"
 
 
 func _build_toolbar() -> void:
@@ -178,6 +258,7 @@ func get_preview_mode() -> PreviewMode:
 
 
 func _apply_with_mode(shader_code: String, mode: PreviewMode) -> void:
+	_reset_environment()
 	if shader_code.is_empty():
 		_mesh.material_override = null
 		if _color_rect:
@@ -188,13 +269,15 @@ func _apply_with_mode(shader_code: String, mode: PreviewMode) -> void:
 
 	var is_2d := (shader_code.contains("shader_type canvas_item")
 			or shader_code.contains("shader_type particles"))
-	var is_unsupported := (shader_code.contains("shader_type sky")
-			or shader_code.contains("shader_type fog"))
-
-	if is_unsupported:
-		# Sky and fog require a full scene setup — skip preview silently.
-		_node3d.visible = false
+	if shader_code.contains("shader_type sky") or shader_code.contains("shader_type fog"):
+		_node3d.visible = true
 		_container_2d.visible = false
+		var world_shader := Shader.new()
+		world_shader.code = shader_code
+		if shader_code.contains("shader_type sky"):
+			_show_sky(world_shader)
+		else:
+			_show_fog(world_shader)
 		return
 
 	if is_2d:

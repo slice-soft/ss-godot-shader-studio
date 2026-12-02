@@ -35,7 +35,6 @@ Cuando este documento contradice docs previas del repositorio, debe prevalecer e
 - Limitaciones principales:
   - no hay backend C++ ni toolchain nativo requerido
   - `parameters`, `subgraph_refs` y `preview_enabled` del formato siguen sin uso; `stage_config` solo filtra la busqueda de nodos
-  - el preview grande no tiene preview para `sky`/`fog`
   - `utility/custom_function` solo devuelve `float`
   - no hay tests de import plugins o del ciclo completo de `EditorPlugin`
 - Estado general del addon: funcional para el nucleo y utilizable para prototipos/controlados; todavia con deuda visible en UX, coherencia documental y seguridad de contratos publicos. Inferido.
@@ -644,16 +643,16 @@ Cada definicion comparte estas reglas base:
 | `input/particles_index` | `-> float` | any/particles | indice de particula | cast de `INDEX` a float | Confirmado |
 | `input/particles_lifetime` | `-> float,float` | any/particles | lifetime y life normalizada | usa `CUSTOM.y`; semantica del life no esta documentada fuera del codigo | Confirmado |
 | `input/particles_random` | `-> float` | any/particles | valor random | usa `CUSTOM.x` | Confirmado |
-| `input/sky_eyedir` | `-> vec3` | fragment/sky | direccion del rayo | preview no soportado | Confirmado |
-| `input/sky_light_direction` | `-> vec3` | fragment/sky | direccion del sol | preview no soportado | Confirmado |
-| `input/sky_light_color` | `-> vec3` | fragment/sky | color del sol | preview no soportado | Confirmado |
-| `input/sky_light_energy` | `-> float` | fragment/sky | energia del sol | preview no soportado | Confirmado |
-| `input/sky_position` | `-> vec3` | fragment/sky | posicion de camara | preview no soportado | Confirmado |
-| `input/fog_world_position` | `-> vec3` | fragment/fog | posicion de mundo para fog | preview no soportado | Confirmado |
-| `input/fog_object_position` | `-> vec3` | fragment/fog | centro del FogVolume | preview no soportado | Confirmado (GPU) |
-| `input/fog_uvw` | `-> vec3` | fragment/fog | coordenadas 3D dentro del volumen | preview no soportado | Confirmado (GPU) |
-| `input/fog_size` | `-> vec3` | fragment/fog | tamano del volumen | preview no soportado | Confirmado (GPU) |
-| `input/fog_sdf` | `-> float` | fragment/fog | distancia firmada al borde del volumen | preview no soportado | Confirmado (GPU) |
+| `input/sky_eyedir` | `-> vec3` | fragment/sky | direccion del rayo | visible en el preview de sky/fog | Confirmado |
+| `input/sky_light_direction` | `-> vec3` | fragment/sky | direccion del sol | visible en el preview de sky/fog | Confirmado |
+| `input/sky_light_color` | `-> vec3` | fragment/sky | color del sol | visible en el preview de sky/fog | Confirmado |
+| `input/sky_light_energy` | `-> float` | fragment/sky | energia del sol | visible en el preview de sky/fog | Confirmado |
+| `input/sky_position` | `-> vec3` | fragment/sky | posicion de camara | visible en el preview de sky/fog | Confirmado |
+| `input/fog_world_position` | `-> vec3` | fragment/fog | posicion de mundo para fog | visible en el preview de sky/fog | Confirmado |
+| `input/fog_object_position` | `-> vec3` | fragment/fog | centro del FogVolume | visible en el preview de sky/fog | Confirmado (GPU) |
+| `input/fog_uvw` | `-> vec3` | fragment/fog | coordenadas 3D dentro del volumen | visible en el preview de sky/fog | Confirmado (GPU) |
+| `input/fog_size` | `-> vec3` | fragment/fog | tamano del volumen | visible en el preview de sky/fog | Confirmado (GPU) |
+| `input/fog_sdf` | `-> float` | fragment/fog | distancia firmada al borde del volumen | visible en el preview de sky/fog | Confirmado (GPU) |
 
 > `input/fog_view_direction` y `input/fog_sky_color` se eliminaron: usaban `VIEW_DIRECTION` y `SKY_COLOR`, que no existen en `shader_type fog` de Godot 4, por lo que nunca compilaban.
 
@@ -675,8 +674,8 @@ Cada definicion comparte estas reglas base:
 | `output/canvas_item` | `color,vec3,float ->` | fragment/canvas_item | salida 2D | compila como `shader_type canvas_item` | Confirmado |
 | `output/fullscreen` | `color ->` | fragment/fullscreen | postprocess/fullscreen | emite como `shader_type canvas_item` | Confirmado |
 | `output/particles` | `vec3,color,color,float ->` | fragment/particles | salida de particulas | emite en `process()`; preview real pendiente | Confirmado |
-| `output/sky` | `vec3,float,color ->` | fragment/sky | shader sky | preview no soportado | Confirmado |
-| `output/fog` | `vec3,float,vec3 ->` | fragment/fog | shader fog | preview no soportado | Confirmado |
+| `output/sky` | `vec3,float,color ->` | fragment/sky | shader sky | el preview lo usa como cielo | Confirmado |
+| `output/fog` | `vec3,float,vec3 ->` | fragment/fog | shader fog | el preview lo muestra en un FogVolume (Forward+) | Confirmado |
 
 #### Utility
 
@@ -1256,11 +1255,10 @@ Debilidad confirmada:
 | `parameters`, `subgraph_refs` y `preview_enabled` del documento estan inertes | se serializan pero nada los usa (el preview por nodo guarda su estado en el canvas) | formato adelantado a implementacion | Confirmado |
 | No hay DCE/optimizacion | los nodos sin uso se emiten igual | codigo generado mas largo; el compilador GPU los elimina | Confirmado |
 | `custom_function` solo devuelve `float` | `IRBuilder` envuelve el body como `float {result} = ...;` | expresiones vectoriales necesitan varios nodos | Confirmado |
-| `sky` y `fog` no tienen preview grande | `shader_preview.gd` los desactiva | menor ergonomia | Confirmado |
 | No hay tests de import plugins ni del ciclo completo de `EditorPlugin` | suite actual | regresiones de integracion aun posibles fuera de panel/canvas/preview | Confirmado |
 | Preview de `particles` podria no ser representativo | el codigo lo trata como material 2D sobre `ColorRect` | requiere validacion manual | Pendiente de validacion |
 
-Resueltas y retiradas de esta tabla: varyings reales entre stages, validacion de `domain_support` (`E013`) y filtrado por dominio en la busqueda, defaults de `properties_schema`, preview dentro de cada nodo, nombres de parametros validados (`E060`/`E061`), un solo nodo de cada output (`E031`), selector de modos R/G/B/Alpha/UV en el preview, ejemplos `.gssubgraph` (`shader_assets/subgraphs/`), descripcion de `plugin.cfg`, versiones alineadas y archivo `LICENSE`.
+Resueltas y retiradas de esta tabla: varyings reales entre stages, validacion de `domain_support` (`E013`) y filtrado por dominio en la busqueda, defaults de `properties_schema`, preview dentro de cada nodo, nombres de parametros validados (`E060`/`E061`), un solo nodo de cada output (`E031`), selector de modos R/G/B/Alpha/UV en el preview, preview de `sky` (cielo del mundo del preview) y `fog` (FogVolume, requiere Forward+), ejemplos `.gssubgraph` (`shader_assets/subgraphs/`), descripcion de `plugin.cfg`, versiones alineadas y archivo `LICENSE`.
 
 ## 16. Buenas practicas recomendadas
 
