@@ -192,19 +192,22 @@ static func _register_math_extended(r: NodeRegistry) -> void:
 		["ddx","dfdx","partial x derivative","screen derivative x"],
 		[_p("x","X",T.FLOAT,0.0)],
 		[_p("result","Result",T.FLOAT)],
-		"float {result} = dFdx({x});", S.STAGE_FRAGMENT, S.DOMAIN_ALL))
+		"float {result} = dFdx({x});", S.STAGE_FRAGMENT,
+		S.DOMAIN_ALL & ~(S.DOMAIN_PARTICLES | S.DOMAIN_FOG)))
 
 	r.register_definition(_def("math/ddy", "DDY", "Math",
 		["ddy","dfdy","partial y derivative","screen derivative y"],
 		[_p("x","X",T.FLOAT,0.0)],
 		[_p("result","Result",T.FLOAT)],
-		"float {result} = dFdy({x});", S.STAGE_FRAGMENT, S.DOMAIN_ALL))
+		"float {result} = dFdy({x});", S.STAGE_FRAGMENT,
+		S.DOMAIN_ALL & ~(S.DOMAIN_PARTICLES | S.DOMAIN_FOG)))
 
 	r.register_definition(_def("math/fwidth", "FWidth", "Math",
 		["fwidth","filter width","pixel width","derivative magnitude"],
 		[_p("x","X",T.FLOAT,0.0)],
 		[_p("result","Result",T.FLOAT)],
-		"float {result} = fwidth({x});", S.STAGE_FRAGMENT, S.DOMAIN_ALL))
+		"float {result} = fwidth({x});", S.STAGE_FRAGMENT,
+		S.DOMAIN_ALL & ~(S.DOMAIN_PARTICLES | S.DOMAIN_FOG)))
 
 	r.register_definition(_def("math/lerp_unclamped", "Lerp Unclamped", "Math",
 		["lerp unclamped","mix unclamped","extrapolate","unclamped blend"],

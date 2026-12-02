@@ -330,3 +330,13 @@ func _has_code(issues: Array, code: String) -> bool:
 		if (issue as Dictionary)["code"] == code:
 			return true
 	return false
+
+
+func test_unconnected_matrix_input_defaults_to_identity() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("spatial")
+	doc.add_node("matrix/transpose", Vector2.ZERO)
+	doc.add_node("output/spatial", Vector2(200, 0))
+	var code: String = compiler.compile_gd(doc)["shader_code"]
+	assert_contains(code, "transpose(_sgs_mat4_identity())")
+	assert_contains(code, "mat4 _sgs_mat4_identity()")
