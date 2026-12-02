@@ -274,6 +274,7 @@ static func build(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionar
 			ir_node["compiler_template"] = "float {result} = " + body + ";"
 
 		# Resolve inputs
+		var unset_optional: Array = []
 		for port in _effective_inputs(doc, node, registry):
 			var pid: String = port["id"]
 			var to_key := "%s::%s" % [node_id, pid]
@@ -281,6 +282,14 @@ static func build(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionar
 				ir_node["resolved_inputs"][pid] = _coerce_value_to_type(input_lookup[to_key], port["type"])
 			else:
 				ir_node["resolved_inputs"][pid] = _resolve_default(node, port)
+				if port.get("optional", false) and not _has_inline_value(node, pid):
+					unset_optional.append(pid)
+
+		# Output nodes: drop built-in assignments for optional ports nobody set, so
+		# Godot keeps its own default (writing ALPHA alone forces transparency).
+		if node.definition_id.begins_with("output/") and not unset_optional.is_empty():
+			ir_node["compiler_template"] = _strip_unset_lines(
+					ir_node["compiler_template"], unset_optional)
 
 		# Assign output vars
 		for port in _effective_outputs(doc, node, registry):
@@ -560,6 +569,25 @@ static func _resolve_default(node: ShaderGraphNodeInstance, port: Dictionary) ->
 		"vec3":  zero = "vec3(0.0)"
 		"vec4":  zero = "vec4(0.0)"
 	return {"var_name": zero, "type": port_type}
+
+
+static func _has_inline_value(node: ShaderGraphNodeInstance, port_id: String) -> bool:
+	var v = node.get_property(port_id)
+	return v != null and str(v) != ""
+
+
+## Removes every template line that references one of the given input placeholders.
+static func _strip_unset_lines(tpl: String, port_ids: Array) -> String:
+	var kept: PackedStringArray = []
+	for line in tpl.split("\n"):
+		var drop := false
+		for pid in port_ids:
+			if line.contains("{%s}" % pid):
+				drop = true
+				break
+		if not drop:
+			kept.append(line)
+	return "\n".join(kept)
 
 
 static func _param_type_from_string(s: String) -> int:
