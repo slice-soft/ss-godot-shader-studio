@@ -9,7 +9,7 @@
       "pull-request-title-pattern": "chore(release): release ${version}",
       "versioning": "prerelease",
       "prerelease": true,
-      "prerelease-type": "rc"
+      "prerelease-type": "rc.1"
     }
   }
 }
