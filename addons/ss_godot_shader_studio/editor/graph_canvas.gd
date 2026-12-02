@@ -7,6 +7,8 @@ signal node_selected_in_canvas(node_instance: ShaderGraphNodeInstance)
 signal frame_selected_in_canvas(frame_data: Dictionary, frame_widget: GraphFrame)
 signal graph_changed
 signal parameter_property_edited(node_instance: ShaderGraphNodeInstance, key: String, value: Variant)
+## A non-parameter node changed a property from its own widget (Color Ramp, Float Curve).
+signal node_property_edited_in_canvas(node_instance: ShaderGraphNodeInstance, key: String, value: Variant)
 
 # Port data is read live from NodeRegistry — no hardcoded table needed.
 
@@ -41,6 +43,13 @@ const PORT_DEFAULTS: Dictionary = {
 }
 
 var _document: ShaderGraphDocument = null
+
+# Inline node previews (see ShaderGraphCompiler.compile_node_previews).
+var _previews_enabled: bool = true
+var _preview_codes: Dictionary = {}     # node_id -> shader code
+var _preview_domain: String = ""
+var _preview_textures: Dictionary = {}  # uniform name -> texture path
+var _preview_hidden: Dictionary = {}    # node_id -> true when the user hid it
 var _undo_redo: EditorUndoRedoManager = null
 
 # Clipboard for copy/paste. Each entry: {def_id, title, props, rel_pos}.
@@ -118,7 +127,9 @@ func _get_stage_flag() -> int:
 	var flag := 0
 	if cfg.get("has_vertex",   false): flag |= SGSTypes.STAGE_VERTEX
 	if cfg.get("has_fragment", false): flag |= SGSTypes.STAGE_FRAGMENT
-	if cfg.get("has_light",    false): flag |= SGSTypes.STAGE_LIGHT
+	# light() is emitted on demand, so light nodes are always offered where Godot has one.
+	if cfg.get("has_light", false) or _document.shader_domain in ["spatial", "canvas_item"]:
+		flag |= SGSTypes.STAGE_LIGHT
 	return flag if flag != 0 else SGSTypes.STAGE_ANY
 
 
@@ -164,6 +175,8 @@ func sync_positions_to_document() -> void:
 
 
 func _clear_canvas() -> void:
+	_preview_codes = {}
+	_preview_hidden = {}
 	for child in get_children():
 		if child is GraphFrame or child is GraphNode:
 			remove_child(child)
@@ -177,12 +190,24 @@ func _create_node_widget(node_inst: ShaderGraphNodeInstance) -> void:
 	widget.position_offset = node_inst.get_position()
 	add_child(widget)
 	widget.setup(node_inst, _get_port_info_for_node(node_inst))
+	var node_id := node_inst.get_id()
+	widget.preview_toggled.connect(func(shown: bool) -> void:
+		if shown:
+			_preview_hidden.erase(node_id)
+		else:
+			_preview_hidden[node_id] = true
+	)
+	_apply_preview(widget)
 	# For parameter nodes, forward inline property edits as canvas-level signal.
 	if node_inst.get_definition_id().begins_with("parameter/"):
 		widget.connect("node_property_changed", func(key: String, value: Variant) -> void:
 			parameter_property_edited.emit(node_inst, key, value)
 			if key == "use_slider":
 				refresh_node_widget.call_deferred(node_inst)
+		)
+	else:
+		widget.connect("node_property_changed", func(key: String, value: Variant) -> void:
+			node_property_edited_in_canvas.emit(node_inst, key, value)
 		)
 
 
@@ -197,6 +222,36 @@ func refresh_node_widget(node_inst: ShaderGraphNodeInstance) -> void:
 	# to date and we don't clobber the position the user placed the widget at.
 	node_inst.set_position(widget.position_offset)
 	widget.setup(node_inst, _get_port_info_for_node(node_inst))
+	_apply_preview(widget)
+
+
+## Gives every node widget its preview shader. Nodes missing from `codes` lose theirs.
+func apply_node_previews(codes: Dictionary, domain: String, textures: Dictionary = {}) -> void:
+	_preview_codes = codes
+	_preview_domain = domain
+	_preview_textures = textures
+	for child in get_children():
+		if child is GraphNode:
+			_apply_preview(child)
+
+
+func set_previews_enabled(enabled: bool) -> void:
+	_previews_enabled = enabled
+	for child in get_children():
+		if child is GraphNode:
+			_apply_preview(child)
+
+
+func are_previews_enabled() -> bool:
+	return _previews_enabled
+
+
+func _apply_preview(widget: Node) -> void:
+	if not widget.has_method("set_preview"):
+		return
+	var node_id := String(widget.name)
+	var code := String(_preview_codes.get(node_id, "")) if _previews_enabled else ""
+	widget.set_preview(code, _preview_domain, _preview_textures, not _preview_hidden.has(node_id))
 
 
 func refresh_dynamic_ports() -> Dictionary:
@@ -407,17 +462,32 @@ func _on_connection_request(from_node: StringName, from_port: int,
 		return
 	var from_port_id: String = outputs[from_port]["id"]
 	var to_port_id: String   = inputs[to_port]["id"]
-	var edge_id := _document.add_edge(from_node, from_port_id, to_node, to_port_id)
+	var fn := String(from_node)
+	var tn := String(to_node)
+	# An input holds one wire: dropping a new one on a connected input replaces it.
+	var replaced: ShaderGraphEdge = null
+	for e in _document.get_edges_to(tn):
+		if (e as ShaderGraphEdge).to_port_id == to_port_id:
+			replaced = e
+	if replaced != null:
+		if replaced.from_node_id == fn and replaced.from_port_id == from_port_id:
+			return
+		_cmd_remove_edge(replaced.from_node_id, replaced.from_port_id, tn, to_port_id)
+	var edge_id := _document.add_edge(fn, from_port_id, tn, to_port_id)
 	if edge_id.is_empty():
 		return
 	connect_node(from_node, from_port, to_node, to_port)
 	graph_changed.emit()
 	if _undo_redo != null:
-		var fn := String(from_node)
-		var tn := String(to_node)
 		_undo_redo.create_action("Connect Nodes")
+		if replaced != null:
+			_undo_redo.add_do_method(self, "_cmd_remove_edge",
+					replaced.from_node_id, replaced.from_port_id, tn, to_port_id)
 		_undo_redo.add_do_method(self, "_cmd_add_edge", fn, from_port_id, tn, to_port_id)
 		_undo_redo.add_undo_method(self, "_cmd_remove_edge", fn, from_port_id, tn, to_port_id)
+		if replaced != null:
+			_undo_redo.add_undo_method(self, "_cmd_add_edge",
+					replaced.from_node_id, replaced.from_port_id, tn, to_port_id)
 		_undo_redo.commit_action(false)
 
 
@@ -830,8 +900,11 @@ func apply_port_defaults(node_inst: ShaderGraphNodeInstance) -> void:
 	var def_id := node_inst.get_definition_id()
 	if PORT_DEFAULTS.has(def_id):
 		var defaults: Dictionary = PORT_DEFAULTS[def_id]
+		# Seed only missing values: this also runs when a saved graph is loaded, and
+		# must not overwrite inline values the user typed.
 		for key in defaults:
-			node_inst.set_property(key, defaults[key])
+			if node_inst.get_property(key) == null:
+				node_inst.set_property(key, defaults[key])
 	# Custom function: seed with a no-op expression so the node compiles immediately.
 	if def_id == "utility/custom_function":
 		if node_inst.get_property("body") == null:
@@ -852,10 +925,16 @@ func apply_port_defaults(node_inst: ShaderGraphNodeInstance) -> void:
 		node_inst.set_property("output_type", SubgraphContract.output_port_type_name(node_inst))
 		node_inst.set_property("port_id", "out_%s" % node_inst.get_id())
 	# Parameter nodes: seed with a unique name and a type-appropriate default value.
+	var reg = Engine.get_singleton("NodeRegistry") if Engine.has_singleton("NodeRegistry") else null
+	var schema_def = reg.get_definition(def_id) if reg != null else null
+	if schema_def != null:
+		for key in schema_def.properties_schema:
+			if node_inst.get_property(key) == null:
+				node_inst.set_property(key, schema_def.properties_schema[key])
 	if def_id.begins_with("parameter/"):
 		if node_inst.get_property("param_name") == null or \
 				str(node_inst.get_property("param_name")).is_empty():
-			node_inst.set_property("param_name", "my_param")
+			node_inst.set_property("param_name", _unique_param_name(def_id.get_file() + "_param"))
 		if node_inst.get_property("default_value") == null:
 			var _dv_default: String
 			match def_id:
@@ -865,6 +944,22 @@ func apply_port_defaults(node_inst: ShaderGraphNodeInstance) -> void:
 				_:                    _dv_default = ""
 			if not _dv_default.is_empty():
 				node_inst.set_property("default_value", _dv_default)
+
+
+## `base`, or `base_2`, `base_3`... whichever no parameter in the graph uses yet.
+func _unique_param_name(base: String) -> String:
+	var used: Dictionary = {}
+	if _document != null:
+		for n in _document.get_all_nodes():
+			var v = (n as ShaderGraphNodeInstance).get_property("param_name")
+			if v != null:
+				used[str(v)] = true
+	if not used.has(base):
+		return base
+	var i := 2
+	while used.has("%s_%d" % [base, i]):
+		i += 1
+	return "%s_%d" % [base, i]
 
 
 func _on_node_chosen(def_id: String, graph_pos: Vector2) -> void:

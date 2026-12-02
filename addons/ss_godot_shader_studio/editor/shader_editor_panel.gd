@@ -49,6 +49,9 @@ const _DOMAIN_OUTPUT := {
 	"subgraph":    "",
 }
 
+var _render_mode_menu: MenuButton
+var _previews_toggle: CheckButton
+var _render_mode_ids: Array = []  # popup item id -> render mode name
 var _open_dialog: EditorFileDialog
 var _save_dialog: EditorFileDialog
 var _generated_dir_dialog: EditorFileDialog
@@ -102,10 +105,19 @@ func _ready() -> void:
 	_btn_save_as.pressed.connect(_on_save_as)
 	_btn_compile.pressed.connect(_on_compile)
 	_domain_option.item_selected.connect(_on_domain_selected)
+	_build_render_mode_menu()
+	_previews_toggle = CheckButton.new()
+	_previews_toggle.text = "Previews"
+	_previews_toggle.tooltip_text = "Show a live preview inside each node"
+	_previews_toggle.button_pressed = true
+	_previews_toggle.focus_mode = Control.FOCUS_NONE
+	_previews_toggle.toggled.connect(_on_previews_toggled)
+	_btn_compile.get_parent().add_child(_previews_toggle)
 	_graph_canvas.node_selected_in_canvas.connect(_on_node_selected)
 	_graph_canvas.frame_selected_in_canvas.connect(_on_frame_selected)
 	_graph_canvas.graph_changed.connect(_on_graph_changed)
 	_graph_canvas.parameter_property_edited.connect(_on_canvas_parameter_edited)
+	_graph_canvas.node_property_edited_in_canvas.connect(_on_canvas_node_property_edited)
 	if _undo_redo != null:
 		_graph_canvas.setup_undo_redo(_undo_redo)
 
@@ -176,6 +188,7 @@ func _load_document_into_editor() -> void:
 	_compiler_output.clear_output()
 	_shader_preview.apply_shader("")
 	_sync_domain_dropdown()
+	_rebuild_render_mode_menu()
 	_refresh_document_state(true, true)
 
 
@@ -476,14 +489,30 @@ func _compile_document(show_output: bool, write_generated: bool) -> Dictionary:
 
 	if result.get("success", false):
 		var shader_code := result.get("shader_code", "")
+		var textures := _collect_texture_uniforms()
 		_shader_preview.apply_shader(shader_code)
-		_shader_preview.apply_texture_uniforms(_collect_texture_uniforms())
+		_shader_preview.apply_texture_uniforms(textures)
+		_refresh_node_previews(textures)
 		if write_generated and not _current_path.is_empty():
 			_write_generated_shader_or_prompt(_current_path, shader_code)
 	else:
 		_shader_preview.apply_shader("")
 
 	return result
+
+
+## Per-node previews come from the same graph; skipped when the toggle is off.
+func _refresh_node_previews(textures: Dictionary) -> void:
+	if not _graph_canvas.are_previews_enabled():
+		return
+	var codes := ShaderGraphCompiler.new().compile_node_previews(_document)
+	_graph_canvas.apply_node_previews(codes, _document.get_shader_domain(), textures)
+
+
+func _on_previews_toggled(enabled: bool) -> void:
+	_graph_canvas.set_previews_enabled(enabled)
+	if enabled and _document != null:
+		_refresh_node_previews(_collect_texture_uniforms())
 
 
 func _collect_texture_uniforms() -> Dictionary:
@@ -588,6 +617,9 @@ func _on_node_property_edited(node_instance: ShaderGraphNodeInstance, key: Strin
 		if not resolved.is_empty():
 			node_instance.set_property("subgraph_path", resolved)
 
+	# Inspector → canvas: widgets that draw their properties need a rebuild.
+	if node_instance.get_definition_id() in ["color/color_ramp", "math/float_curve"]:
+		_graph_canvas.refresh_node_widget(node_instance)
 	_refresh_document_state(true, true)
 
 
@@ -606,6 +638,13 @@ func _on_panel_parameter_edited(node_instance: ShaderGraphNodeInstance, key: Str
 ## Canvas → panel: canvas already reflects the change, just sync the panel.
 func _on_canvas_parameter_edited(_node_instance: ShaderGraphNodeInstance, _key: String, _value: Variant) -> void:
 	_refresh_document_state(false, true)
+
+
+## Canvas widget (ramp/curve editor) → recompile and keep the inspector in sync.
+func _on_canvas_node_property_edited(node_instance: ShaderGraphNodeInstance, _key: String, _value: Variant) -> void:
+	_refresh_document_state(false, true)
+	if _node_inspector != null and _node_inspector._current_node == node_instance:
+		_node_inspector.inspect(node_instance)
 
 
 func _on_node_selected(node_instance: ShaderGraphNodeInstance) -> void:
@@ -636,6 +675,8 @@ func _on_domain_selected(index: int) -> void:
 		return
 
 	_document.set_shader_domain(new_domain)
+	_document.set_render_modes(SGSRenderModes.filter_for_domain(new_domain, _document.get_render_modes()))
+	_rebuild_render_mode_menu()
 	_swap_output_node(new_domain)
 	_graph_canvas.load_document(_document)
 	_compiler_output.clear_output()
@@ -643,12 +684,68 @@ func _on_domain_selected(index: int) -> void:
 	_refresh_document_state(true, true)
 
 
+# ---- Render modes ----
+
+func _build_render_mode_menu() -> void:
+	_render_mode_menu = MenuButton.new()
+	_render_mode_menu.name = "RenderModeMenu"
+	_render_mode_menu.text = "Render Modes"
+	_render_mode_menu.flat = false
+	_render_mode_menu.tooltip_text = "Godot render_mode flags emitted for this graph."
+	var bar := _domain_option.get_parent()
+	bar.add_child(_render_mode_menu)
+	bar.move_child(_render_mode_menu, _domain_option.get_index() + 1)
+	var popup := _render_mode_menu.get_popup()
+	popup.hide_on_checkable_item_selection = false
+	popup.id_pressed.connect(_on_render_mode_id_pressed)
+	_rebuild_render_mode_menu()
+
+
+func _rebuild_render_mode_menu() -> void:
+	if _render_mode_menu == null:
+		return
+	var popup := _render_mode_menu.get_popup()
+	popup.clear()
+	_render_mode_ids.clear()
+	var domain := _document.get_shader_domain() if _document != null else "spatial"
+	var active: Array = _document.get_render_modes() if _document != null else []
+	for g in SGSRenderModes.groups_for_domain(domain):
+		var label: String = g["group"] + (" (one)" if g["exclusive"] else "")
+		popup.add_separator(label)
+		for mode in g["modes"]:
+			var id := _render_mode_ids.size()
+			_render_mode_ids.append(mode)
+			if g["exclusive"]:
+				popup.add_radio_check_item(mode, id)
+			else:
+				popup.add_check_item(mode, id)
+			popup.set_item_checked(popup.get_item_index(id), active.has(mode))
+	_render_mode_menu.disabled = _render_mode_ids.is_empty()
+	_render_mode_menu.text = "Render Modes" if active.is_empty() else "Render Modes (%d)" % active.size()
+
+
+func _on_render_mode_id_pressed(id: int) -> void:
+	if _document == null or id < 0 or id >= _render_mode_ids.size():
+		return
+	var mode: String = _render_mode_ids[id]
+	var domain := _document.get_shader_domain()
+	var modes: Array = _document.get_render_modes().duplicate()
+	if modes.has(mode):
+		modes.erase(mode)
+	else:
+		modes = SGSRenderModes.with_mode(domain, modes, mode)
+	_document.set_render_modes(modes)
+	_rebuild_render_mode_menu()
+	_refresh_document_state(false, true)
+
+
 func _swap_output_node(domain: String) -> void:
-	# Remove existing output node (any definition_id starting with "output/")
+	# Remove the existing main output node (Light / Vertex Offset outputs stay).
 	var old_pos := Vector2(400, 200)
+	var main_outputs: Array = _DOMAIN_OUTPUT.values()
 	for node in _document.get_all_nodes():
 		var inst := node as ShaderGraphNodeInstance
-		if inst.definition_id.begins_with("output/"):
+		if main_outputs.has(inst.definition_id):
 			old_pos = inst.position
 			_document.remove_node(inst.id)
 			break

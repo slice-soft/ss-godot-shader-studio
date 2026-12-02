@@ -44,6 +44,7 @@ const _H_BLEND_SOFTLIGHT := \
 static func register(r: NodeRegistry) -> void:
 	_register_color(r)
 	_register_image_effects(r)
+	_register_ramp(r)
 
 
 static func _def(id: String, name: String, cat: String,
@@ -178,7 +179,7 @@ static func _register_image_effects(r: NodeRegistry) -> void:
 		["grayscale","greyscale","luma","luminance"],
 		[_p("color","Color",T.VEC3)],
 		[_p("result","Result",T.FLOAT)],
-		"float {result} = dot({color}, vec3(0.299, 0.587, 0.114));", S.STAGE_ANY, S.DOMAIN_ALL))
+		"float {result} = dot({color}, vec3(0.2126, 0.7152, 0.0722));", S.STAGE_ANY, S.DOMAIN_ALL))
 
 	r.register_definition(_def("image/gamma_to_linear", "Gamma To Linear", "Image Effects",
 		["gamma to linear","srgb to linear","gamma decode","linearize color"],
@@ -226,3 +227,18 @@ static func _register_image_effects(r: NodeRegistry) -> void:
 		[_p("result","Result",T.FLOAT)],
 		"float {result} = 1.0 - smoothstep(0.0, {threshold}, length({color} - {target}));",
 		S.STAGE_ANY, S.DOMAIN_ALL))
+
+
+# ---- Color Ramp ----
+
+static func _register_ramp(r: NodeRegistry) -> void:
+	var T := SGSTypes.ShaderType
+	var S := SGSTypes
+	var d := _def("color/color_ramp", "Color Ramp", "Color",
+		["color ramp","gradient","ramp","colorramp","gradient map","lut"],
+		[_p("fac","Fac",T.FLOAT,0.5)],
+		[_p("color","Color",T.COLOR), _p("alpha","Alpha",T.FLOAT)],
+		RampCurve.ramp_template({}), S.STAGE_ANY, S.DOMAIN_ALL)
+	d.properties_schema = {"stops": RampCurve.DEFAULT_STOPS, "interpolation": "linear"}
+	d.template_builder = RampCurve.ramp_template
+	r.register_definition(d)

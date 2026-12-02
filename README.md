@@ -16,6 +16,14 @@ All core logic is written in GDScript. No C++, no GDExtension, and no native bui
 - Built-in validation, compiler diagnostics, and preview tooling
 - Support for multiple Godot shader domains
 
+## Stylized rendering
+
+![Watercolor + line art, 3D](docs/stylized/img/watercolor_3d.jpg)
+
+Toon lighting through a custom `light()`, inverted-hull outlines, depth/normal line art,
+watercolor post-processing and fog — for 2D and 3D. See the
+[demo](docs/stylized/watercolor-demo.md).
+
 ## Supported shader domains
 
 | Domain | Status |
@@ -52,6 +60,8 @@ All core logic is written in GDScript. No C++, no GDExtension, and no native bui
 - [Graph format specification](docs/graph-format/gshadergraph-spec.md)
 - [Node definition specification](docs/node-authoring/node-definition-spec.md)
 - [Extreme validation examples](docs/examples/extreme-validation.md)
+- [Stylized / NPR nodes](docs/stylized/npr-nodes.md)
+- [Watercolor + line art demo (2D and 3D)](docs/stylized/watercolor-demo.md)
 - [Roadmap](ROADMAP.md)
 
 ## Development
@@ -62,6 +72,14 @@ Run the editor once to refresh the script class cache, then execute the test run
 godot --headless --editor --path . --quit
 godot --headless --path . --script test/runner.gd
 ```
+
+The suite includes `test_godot_shader_parser`, which spawns a headless Godot running `tools/verify_node_catalog.gd`: every node in every domain/stage it declares, plus every `.gshadergraph` in the project, is compiled by Shader Studio and then parsed by Godot itself. Any `SHADER ERROR` fails the suite. To run the sweep on its own (add `SGS_FILTER=vector` to narrow it, or drop `--headless` to also render each case on the GPU):
+
+```bash
+godot --headless --path . --script tools/verify_node_catalog.gd 2>&1 | grep -E "@@DONE|@@SGS_FAIL|SHADER ERROR"
+```
+
+A `SHADER ERROR` belongs to the closest preceding `@@CASE` line.
 
 > The first command regenerates `.godot/global_script_class_cache.cfg`. It is required after adding any new file that declares a `class_name`. Skip it and the runner will fail with `"Could not find type"` errors.
 

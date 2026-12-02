@@ -71,6 +71,21 @@ Resolves port types and validates connections:
 
 ## Pass 3 — Stage validation
 
+Stages are decided by `StageResolver` (`core/ir/stage_resolver.gd`), shared by validation and the IR builder:
+
+1. An explicit `stage_scope` (`vertex` / `fragment` / `light`) always wins.
+2. A definition that supports exactly one stage is pinned to it.
+3. A stage-agnostic node follows its consumers: if all of them run in `vertex`, it runs in `vertex`; if they are mixed, it runs in the earliest stage any of them needs and the value reaches later stages through a varying. With no consumers it stays in `fragment`.
+4. A node never runs earlier than the data it reads; such conflicts are left for validation to report (`E014`).
+
+So a chain such as `Time → Sin → Append → Vertex Offset` lands in `vertex()` without touching `stage_scope`.
+
+### Light stage
+
+Nodes pinned to `STAGE_LIGHT` (the *Lighting* category: `light/*` for spatial, `light2d/*` for canvas_item, plus `output/light` and `output/canvas_light`) make the compiler emit `void light()`. Stage-agnostic math feeding them follows them into `light()`; values computed in `vertex()` or `fragment()` reach `light()` through varyings. Light-stage data can never flow back (`E016`), and an explicit `stage_scope: "light"` on a node that does not support it is `E017`.
+
+`light()` is emitted only when the graph contains light-stage nodes, because its presence replaces Godot's built-in lighting model. `light/color` already divides `LIGHT_COLOR` by `PI` (Godot pre-multiplies it), so `albedo * light_color * N·L` gives energy-correct results.
+
 Validates stage scoping rules:
 
 - A `vertex`-only node cannot receive connections from `fragment`-only nodes

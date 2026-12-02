@@ -4,6 +4,7 @@ class_name VectorNodes
 static func register(r: NodeRegistry) -> void:
 	_register_vector(r)
 	_register_vector_extended(r)
+	_register_arithmetic(r)
 	_register_swizzle(r)
 
 
@@ -29,6 +30,73 @@ static func _def(id: String, name: String, cat: String,
 static func _p(id: String, name: String, type: int,
 		default: Variant = null, optional: bool = false) -> Dictionary:
 	return {"id": id, "name": name, "type": type, "default": default, "optional": optional}
+
+
+# ---- Component-wise arithmetic (vec2 / vec3 / color) ----
+# Inputs are wrapped in constructors so scalar defaults ("1.0") stay valid GLSL.
+
+## [id suffix, display, keywords, input ports [id, name, default], expression]
+const _ARITH := [
+	["add", "Add", ["add","plus","sum","+"], [["a","A",0.0],["b","B",0.0]], "{T}({a}) + {T}({b})"],
+	["subtract", "Subtract", ["subtract","minus","difference","-"], [["a","A",0.0],["b","B",0.0]], "{T}({a}) - {T}({b})"],
+	["multiply", "Multiply", ["multiply","times","component-wise","tint","*"], [["a","A",1.0],["b","B",1.0]], "{T}({a}) * {T}({b})"],
+	["divide", "Divide", ["divide","ratio","/"], [["a","A",1.0],["b","B",1.0]], "{T}({a}) / {T}({b})"],
+	["min", "Min", ["min","minimum"], [["a","A",0.0],["b","B",0.0]], "min({T}({a}), {T}({b}))"],
+	["max", "Max", ["max","maximum"], [["a","A",0.0],["b","B",0.0]], "max({T}({a}), {T}({b}))"],
+]
+
+## Kinds: [id prefix, display prefix, glsl type, port type name, category]
+const _ARITH_KINDS := [
+	["vector2", "Vec2", "vec2", "VEC2", "Vector"],
+	["vector", "Vec3", "vec3", "VEC3", "Vector"],
+	["color", "Color", "vec4", "COLOR", "Color"],
+]
+
+
+static func _register_arithmetic(r: NodeRegistry) -> void:
+	var T := SGSTypes.ShaderType
+	var S := SGSTypes
+	for kind in _ARITH_KINDS:
+		var prefix: String = kind[0]
+		var label: String = kind[1]
+		var glsl: String = kind[2]
+		var ptype: int = T[kind[3]]
+		var cat: String = kind[4]
+		for op in _ARITH:
+			var ins: Array = []
+			for port in op[3]:
+				ins.append(_p(port[0], port[1], ptype, port[2]))
+			var kw: Array = (op[2] as Array).duplicate()
+			kw.append(glsl)
+			kw.append(label.to_lower())
+			r.register_definition(_def("%s/%s" % [prefix, op[0]], "%s %s" % [label, op[1]], cat,
+				kw, ins, [_p("result", "Result", ptype)],
+				"%s {result} = %s;" % [glsl, String(op[4]).replace("{T}", glsl)],
+				S.STAGE_ANY, S.DOMAIN_ALL))
+
+		r.register_definition(_def("%s/scale" % prefix, "%s Scale" % label, cat,
+			["scale","multiply by scalar","intensity","strength", glsl],
+			[_p("v", "V", ptype, 1.0), _p("s", "Scale", T.FLOAT, 1.0)],
+			[_p("result", "Result", ptype)],
+			"%s {result} = %s({v}) * {s};" % [glsl, glsl], S.STAGE_ANY, S.DOMAIN_ALL))
+
+		r.register_definition(_def("%s/mix" % prefix, "%s Mix" % label, cat,
+			["mix","lerp","blend","interpolate", glsl],
+			[_p("a", "A", ptype, 0.0), _p("b", "B", ptype, 1.0), _p("t", "T", T.FLOAT, 0.5)],
+			[_p("result", "Result", ptype)],
+			"%s {result} = mix(%s({a}), %s({b}), {t});" % [glsl, glsl, glsl], S.STAGE_ANY, S.DOMAIN_ALL))
+
+		r.register_definition(_def("%s/clamp" % prefix, "%s Clamp" % label, cat,
+			["clamp","saturate","limit", glsl],
+			[_p("v", "V", ptype, 0.0), _p("min_val", "Min", T.FLOAT, 0.0), _p("max_val", "Max", T.FLOAT, 1.0)],
+			[_p("result", "Result", ptype)],
+			"%s {result} = clamp(%s({v}), {min_val}, {max_val});" % [glsl, glsl], S.STAGE_ANY, S.DOMAIN_ALL))
+
+		r.register_definition(_def("%s/one_minus" % prefix, "%s One Minus" % label, cat,
+			["one minus","invert","1 - x", glsl],
+			[_p("v", "V", ptype, 0.0)],
+			[_p("result", "Result", ptype)],
+			"%s {result} = %s(1.0) - %s({v});" % [glsl, glsl, glsl], S.STAGE_ANY, S.DOMAIN_ALL))
 
 
 # ---- Vector ----

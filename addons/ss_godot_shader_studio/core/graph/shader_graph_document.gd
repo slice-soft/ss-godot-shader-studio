@@ -8,6 +8,8 @@ var format_version: int = 1
 var shader_domain: String = "spatial"
 var stage_config: Dictionary = {"has_vertex": true, "has_fragment": true, "has_light": false}
 var parameters: Array = []
+## Godot render_mode flags emitted after shader_type (see SGSRenderModes).
+var render_modes: Array = []
 var subgraph_refs: Array = []
 var editor_state: Dictionary = {}
 
@@ -27,6 +29,7 @@ func get_format_version() -> int:   return format_version
 func get_shader_domain() -> String: return shader_domain
 func get_stage_config() -> Dictionary: return stage_config
 func get_parameters() -> Array:     return parameters
+func get_render_modes() -> Array:   return render_modes
 func get_subgraph_refs() -> Array:  return subgraph_refs
 func get_editor_state() -> Dictionary: return editor_state
 func get_generated_shader_dir() -> String: return str(editor_state.get("generated_shader_dir", ""))
@@ -37,6 +40,7 @@ func set_format_version(v: int) -> void:   format_version = v
 func set_shader_domain(v: String) -> void: shader_domain = v
 func set_stage_config(v: Dictionary) -> void: stage_config = v
 func set_parameters(v: Array) -> void:     parameters = v
+func set_render_modes(v: Array) -> void:   render_modes = v.duplicate()
 func set_subgraph_refs(v: Array) -> void:  subgraph_refs = v
 func set_editor_state(v: Dictionary) -> void: editor_state = v
 func set_generated_shader_dir(v: String) -> void: editor_state["generated_shader_dir"] = v
@@ -123,6 +127,76 @@ func get_edges_to(node_id: String) -> Array:
 
 func get_all_edges() -> Array:
 	return _edges
+
+
+const REROUTE_ID := "utility/reroute"
+
+
+## A document with the same settings (domain, render modes, metadata, frames) and
+## no nodes or edges. Used to build derived views of the graph for compilation.
+func empty_copy() -> ShaderGraphDocument:
+	var copy := ShaderGraphDocument.new()
+	copy.uuid = uuid
+	copy.name = name
+	copy.format_version = format_version
+	copy.shader_domain = shader_domain
+	copy.stage_config = stage_config
+	copy.parameters = parameters
+	copy.render_modes = render_modes
+	copy.subgraph_refs = subgraph_refs
+	copy.editor_state = editor_state
+	copy._frames = _frames
+	return copy
+
+
+## The graph as the compiler should see it: a shallow copy without reroute nodes,
+## where every edge that left a reroute chain now starts at the chain's real
+## source. Reroutes are pure wiring, so typing, stage placement and varyings then
+## work through them like through a plain wire. Edges keep their consumer-side id;
+## an edge whose chain has no source is dropped (the input keeps its default).
+## Returns the document itself when it has no reroutes.
+func without_reroutes() -> ShaderGraphDocument:
+	var reroutes: Dictionary = {}
+	for n in _nodes:
+		if (n as ShaderGraphNodeInstance).definition_id == REROUTE_ID:
+			reroutes[(n as ShaderGraphNodeInstance).id] = true
+	if reroutes.is_empty():
+		return self
+	var feeding: Dictionary = {}  # reroute id -> edge into its input
+	for e in _edges:
+		if reroutes.has((e as ShaderGraphEdge).to_node_id):
+			feeding[(e as ShaderGraphEdge).to_node_id] = e
+
+	var copy := empty_copy()
+	var nodes: Array = []
+	for n in _nodes:
+		if not reroutes.has((n as ShaderGraphNodeInstance).id):
+			nodes.append(n)
+	var edges: Array = []
+	for e in _edges:
+		var edge := e as ShaderGraphEdge
+		if reroutes.has(edge.to_node_id):
+			continue
+		var from_node := edge.from_node_id
+		var from_port := edge.from_port_id
+		var seen: Dictionary = {}
+		while reroutes.has(from_node) and not seen.has(from_node) and feeding.has(from_node):
+			seen[from_node] = true
+			var up := feeding[from_node] as ShaderGraphEdge
+			from_node = up.from_node_id
+			from_port = up.from_port_id
+		if reroutes.has(from_node):
+			continue  # dangling or looping chain
+		var flat := ShaderGraphEdge.new()
+		flat.id = edge.id
+		flat.from_node_id = from_node
+		flat.from_port_id = from_port
+		flat.to_node_id = edge.to_node_id
+		flat.to_port_id = edge.to_port_id
+		edges.append(flat)
+	copy.set_nodes(nodes)
+	copy.set_edges(edges)
+	return copy
 
 
 # ---- Frame management ----

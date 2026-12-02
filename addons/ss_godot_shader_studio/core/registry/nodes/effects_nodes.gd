@@ -32,7 +32,11 @@ const _H_TRIPLANAR := \
 
 const _H_DITHER := \
 """float _sgs_dither(vec2 screen_pos, float value) {
-	float t = mod(dot(floor(screen_pos), vec2(127.1, 311.7)) * 43758.5453, 1.0);
+	// Hash without huge products: dot(pixel, k) * 43758 lost every fractional
+	// digit in float32 past a few hundred pixels, leaving the dither all on.
+	vec3 p3 = fract(vec3(floor(screen_pos).xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	float t = fract((p3.x + p3.y) * p3.z);
 	return step(t, value);
 }"""
 

@@ -226,6 +226,74 @@ func _save_doc(doc: ShaderGraphDocument, path: String) -> void:
 	serializer.save(doc, path)
 
 
+func test_node_previews_apply_toggle_and_disable() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("spatial")
+	var t := doc.add_node("input/time", Vector2.ZERO)
+	var s := doc.add_node("trig/sin", Vector2(200, 0))
+	doc.add_edge(t, "time", s, "x")
+	var out := doc.add_node("output/spatial", Vector2(400, 0))
+	doc.add_edge(s, "result", out, "albedo")
+	_canvas.load_document(doc)
+
+	var codes := ShaderGraphCompiler.new().compile_node_previews(doc)
+	_canvas.apply_node_previews(codes, "spatial")
+	var sin_widget = _canvas.get_node(NodePath(s))
+	var out_widget = _canvas.get_node(NodePath(out))
+	assert_true(sin_widget.has_preview(), "sin shows a preview")
+	assert_eq(sin_widget.get_preview_code(), codes[s])
+	assert_false(out_widget.has_preview(), "output node has none")
+
+	# Hiding survives a widget rebuild (setup() frees every child).
+	sin_widget._preview_button.button_pressed = false
+	assert_false(sin_widget.is_preview_shown())
+	_canvas.refresh_node_widget(doc.get_node(s))
+	assert_true(sin_widget.has_preview(), "rebuilt widget gets its preview back")
+	assert_false(sin_widget.is_preview_shown(), "and stays hidden")
+
+	_canvas.set_previews_enabled(false)
+	assert_false(sin_widget.has_preview(), "global toggle removes previews")
+	_canvas.set_previews_enabled(true)
+	assert_true(sin_widget.has_preview())
+
+
+func test_color_ramp_and_curve_widgets_edit_their_properties() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("canvas_item")
+	var ramp := doc.add_node("color/color_ramp", Vector2.ZERO)
+	var curve := doc.add_node("math/float_curve", Vector2(0, 300))
+	doc.add_node("output/canvas_item", Vector2(400, 0))
+	_canvas.load_document(doc)
+
+	# Defaults from properties_schema are seeded on load.
+	assert_eq(doc.get_node(ramp).get_property("stops"), RampCurve.DEFAULT_STOPS)
+	assert_eq(doc.get_node(curve).get_property("mode"), "smooth")
+
+	var edits: Array = []
+	_canvas.node_property_edited_in_canvas.connect(func(n, k, v): edits.append([n.get_id(), k, v]))
+
+	var ramp_ed: Node = null
+	for c in _canvas.get_node(NodePath(ramp)).get_children():
+		if c.has_method("set_ramp"):
+			ramp_ed = c
+	assert_not_null(ramp_ed, "ramp node hosts the gradient editor")
+	ramp_ed._stops.append({"pos": 0.5, "color": Color.RED})
+	ramp_ed._sort_keep(2)
+	ramp_ed._commit()
+	assert_contains(str(doc.get_node(ramp).get_property("stops")), "0.5,1.0,0.0,0.0,1.0")
+	assert_eq(edits.size(), 1)
+	assert_eq(edits[0][1], "stops")
+
+	var curve_ed: Node = null
+	for c in _canvas.get_node(NodePath(curve)).get_children():
+		if c.has_method("set_curve"):
+			curve_ed = c
+	assert_not_null(curve_ed, "curve node hosts the curve editor")
+	curve_ed._mode_option.select(1)
+	curve_ed._mode_option.item_selected.emit(1)
+	assert_eq(doc.get_node(curve).get_property("mode"), "linear")
+
+
 func _remove_file_if_exists(path: String) -> void:
 	if path.is_empty() or not FileAccess.file_exists(path):
 		return
@@ -255,3 +323,66 @@ func _tree_contains_text(tree: Tree, label: String) -> bool:
 			stack.append(child)
 			child = child.get_next()
 	return false
+
+
+func test_search_offers_light_nodes_in_spatial_and_canvas_only() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("spatial")
+	_canvas.load_document(doc)
+	assert_true((_canvas._get_stage_flag() & SGSTypes.STAGE_LIGHT) != 0, "spatial offers light nodes")
+	doc.set_shader_domain("canvas_item")
+	assert_true((_canvas._get_stage_flag() & SGSTypes.STAGE_LIGHT) != 0, "canvas_item offers light nodes")
+	doc.set_shader_domain("particles")
+	assert_eq(_canvas._get_stage_flag() & SGSTypes.STAGE_LIGHT, 0, "particles has no light()")
+
+
+func test_loading_a_graph_keeps_inline_port_values() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("spatial")
+	var ss := doc.add_node("float/smoothstep", Vector2.ZERO)
+	doc.get_node(ss).set_property("edge0", "0.05")
+	_canvas.load_document(doc)
+	assert_eq(str(doc.get_node(ss).get_property("edge0")), "0.05", "saved inline value survives load")
+	assert_eq(str(doc.get_node(ss).get_property("edge1")), "1.0", "missing values are still seeded")
+
+
+func test_connecting_to_a_used_input_replaces_the_wire_and_undoes() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("canvas_item")
+	var a := doc.add_node("input/time", Vector2.ZERO)
+	var b := doc.add_node("input/time", Vector2(0, 100))
+	var sin_id := doc.add_node("trig/sin", Vector2(200, 0))
+	var in_port: String = (Engine.get_singleton("NodeRegistry") as NodeRegistry) \
+			.get_definition("trig/sin").inputs[0]["id"]
+	var manager := EditorInterface.get_editor_undo_redo()
+	_canvas.setup_undo_redo(manager)
+	_canvas.load_document(doc)
+
+	_canvas.emit_signal("connection_request", StringName(a), 0, StringName(sin_id), 0)
+	_canvas.emit_signal("connection_request", StringName(b), 0, StringName(sin_id), 0)
+	var into := doc.get_edges_to(sin_id)
+	assert_eq(into.size(), 1, "the input keeps a single wire")
+	assert_eq((into[0] as ShaderGraphEdge).from_node_id, b, "the new wire replaced the old one")
+	assert_eq(_canvas.get_connection_list().size(), 1, "the canvas shows one wire")
+
+	var ur := manager.get_history_undo_redo(manager.get_object_history_id(_canvas))
+	ur.undo()
+	into = doc.get_edges_to(sin_id)
+	assert_eq(into.size(), 1)
+	assert_eq((into[0] as ShaderGraphEdge).from_node_id, a, "undo restores the previous wire")
+	assert_eq((into[0] as ShaderGraphEdge).to_port_id, in_port)
+	ur.redo()
+	assert_eq((doc.get_edges_to(sin_id)[0] as ShaderGraphEdge).from_node_id, b, "redo replaces it again")
+
+
+func test_new_parameters_get_unique_names() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("canvas_item")
+	_canvas.load_document(doc)
+	_canvas._on_node_chosen("parameter/float", Vector2.ZERO)
+	_canvas._on_node_chosen("parameter/float", Vector2(0, 100))
+	_canvas._on_node_chosen("parameter/color", Vector2(0, 200))
+	var names: Array = []
+	for n in doc.get_all_nodes():
+		names.append(str((n as ShaderGraphNodeInstance).get_property("param_name")))
+	assert_eq(names, ["float_param", "float_param_2", "color_param"])

@@ -2,11 +2,26 @@
 extends GraphNode
 
 signal node_property_changed(key: String, value: Variant)
+## The user hid or showed this node's inline preview from its title bar.
+signal preview_toggled(shown: bool)
 
 const COLOR_INPUT  := Color(0.27, 0.76, 0.35)
 const COLOR_OUTPUT := Color(0.85, 0.55, 0.15)
 
+const ColorRampEditor = preload("res://addons/ss_godot_shader_studio/editor/widgets/color_ramp_editor.gd")
+const CurveEditor = preload("res://addons/ss_godot_shader_studio/editor/widgets/curve_editor.gd")
+
 var _node_inst: ShaderGraphNodeInstance = null
+
+const PREVIEW_SIZE := 80
+
+# Inline preview: rebuilt lazily after every setup() (which frees all children).
+var _preview_root: Control = null
+var _preview_material: ShaderMaterial = null
+var _preview_code: String = ""
+var _preview_domain: String = ""
+var _preview_shown: bool = true
+var _preview_button: Button = null
 
 
 func setup(node_inst: ShaderGraphNodeInstance, port_info: Dictionary) -> void:
@@ -69,6 +84,41 @@ func setup(node_inst: ShaderGraphNodeInstance, port_info: Dictionary) -> void:
 			COLOR_OUTPUT,
 		)
 
+	match node_inst.get_definition_id():
+		"color/color_ramp":
+			_add_color_ramp_editor(node_inst)
+		"math/float_curve":
+			_add_curve_editor(node_inst)
+
+
+
+# ---------------------------------------------------------------------------
+# Color Ramp / Float Curve inline editors
+# ---------------------------------------------------------------------------
+
+func _prop_str(node_inst: ShaderGraphNodeInstance, key: String, fallback: String) -> String:
+	var v = node_inst.get_property(key)
+	return str(v) if v != null and str(v) != "" else fallback
+
+
+func _add_color_ramp_editor(node_inst: ShaderGraphNodeInstance) -> void:
+	custom_minimum_size.x = 240
+	var ed := ColorRampEditor.new()
+	add_child(ed)
+	ed.set_ramp(_prop_str(node_inst, "stops", RampCurve.DEFAULT_STOPS),
+			_prop_str(node_inst, "interpolation", "linear"))
+	ed.stops_changed.connect(func(text: String) -> void: _emit_property("stops", text))
+	ed.interpolation_changed.connect(func(mode: String) -> void: _emit_property("interpolation", mode))
+
+
+func _add_curve_editor(node_inst: ShaderGraphNodeInstance) -> void:
+	custom_minimum_size.x = 240
+	var ed := CurveEditor.new()
+	add_child(ed)
+	ed.set_curve(_prop_str(node_inst, "points", RampCurve.DEFAULT_POINTS),
+			_prop_str(node_inst, "mode", "smooth"))
+	ed.points_changed.connect(func(text: String) -> void: _emit_property("points", text))
+	ed.mode_changed.connect(func(mode: String) -> void: _emit_property("mode", mode))
 
 
 # ---------------------------------------------------------------------------
@@ -451,3 +501,140 @@ func set_validation_state(has_error: bool, has_warning: bool) -> void:
 		add_theme_stylebox_override("titlebar", s)
 	else:
 		remove_theme_stylebox_override("titlebar")
+
+
+# ---------------------------------------------------------------------------
+# Inline preview
+# ---------------------------------------------------------------------------
+
+## Shows `code` (a shader from ShaderGraphCompiler.compile_node_previews) under the
+## node's ports: a lit-free sphere for spatial graphs, a flat quad otherwise.
+## An empty `code` removes the preview and its title-bar toggle.
+func set_preview(code: String, domain: String, textures: Dictionary, shown: bool) -> void:
+	if code.is_empty():
+		_free_preview()
+		if _preview_button != null:
+			_preview_button.visible = false
+		return
+
+	_ensure_preview_button()
+	_preview_button.visible = true
+	_preview_shown = shown
+	_preview_button.set_pressed_no_signal(shown)
+	_update_preview_button_icon()
+
+	var kind := "spatial" if domain == "spatial" else "canvas_item"
+	if not _has_preview_root() or _preview_domain != kind:
+		_free_preview()
+		_build_preview(kind)
+	if code != _preview_code:
+		var sh := Shader.new()
+		sh.code = code
+		_preview_material.shader = sh
+		_preview_code = code
+	for param_name in textures:
+		var tex = load(str(textures[param_name])) if not str(textures[param_name]).is_empty() else null
+		if tex is Texture2D:
+			_preview_material.set_shader_parameter(param_name, tex)
+	_preview_root.visible = _preview_shown
+	reset_size()
+
+
+func has_preview() -> bool:
+	return _has_preview_root()
+
+
+func is_preview_shown() -> bool:
+	return _has_preview_root() and _preview_root.visible
+
+
+func get_preview_code() -> String:
+	return _preview_code if _has_preview_root() else ""
+
+
+func _has_preview_root() -> bool:
+	return _preview_root != null and is_instance_valid(_preview_root) \
+			and _preview_root.get_parent() == self
+
+
+func _free_preview() -> void:
+	if _preview_root != null and is_instance_valid(_preview_root):
+		if _preview_root.get_parent() == self:
+			remove_child(_preview_root)
+		_preview_root.queue_free()
+	_preview_root = null
+	_preview_material = null
+	_preview_code = ""
+	_preview_domain = ""
+
+
+func _build_preview(kind: String) -> void:
+	_preview_material = ShaderMaterial.new()
+	_preview_domain = kind
+	var center := CenterContainer.new()
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.custom_minimum_size = Vector2(0, PREVIEW_SIZE + 8)
+	if kind == "spatial":
+		var container := SubViewportContainer.new()
+		container.stretch = true
+		container.custom_minimum_size = Vector2(PREVIEW_SIZE, PREVIEW_SIZE)
+		container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var vp := SubViewport.new()
+		vp.own_world_3d = true
+		vp.transparent_bg = true
+		vp.size = Vector2i(PREVIEW_SIZE, PREVIEW_SIZE)
+		vp.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
+		var cam := Camera3D.new()
+		cam.fov = 30.0
+		cam.position = Vector3(0.0, 0.0, 2.2)
+		vp.add_child(cam)
+		var mesh := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radial_segments = 48
+		sphere.rings = 24
+		mesh.mesh = sphere
+		mesh.material_override = _preview_material
+		vp.add_child(mesh)
+		container.add_child(vp)
+		center.add_child(container)
+	else:
+		var rect := ColorRect.new()
+		rect.custom_minimum_size = Vector2(PREVIEW_SIZE, PREVIEW_SIZE)
+		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rect.material = _preview_material
+		center.add_child(rect)
+	_preview_root = center
+	add_child(center)
+
+
+func _ensure_preview_button() -> void:
+	if _preview_button != null and is_instance_valid(_preview_button):
+		return
+	_preview_button = Button.new()
+	_preview_button.flat = true
+	_preview_button.toggle_mode = true
+	_preview_button.focus_mode = Control.FOCUS_NONE
+	_preview_button.tooltip_text = "Show or hide this node's preview"
+	_preview_button.toggled.connect(_on_preview_button_toggled)
+	get_titlebar_hbox().add_child(_preview_button)
+
+
+func _on_preview_button_toggled(pressed: bool) -> void:
+	_preview_shown = pressed
+	_update_preview_button_icon()
+	if _has_preview_root():
+		_preview_root.visible = pressed
+		reset_size()
+	preview_toggled.emit(pressed)
+
+
+func _update_preview_button_icon() -> void:
+	if _preview_button == null:
+		return
+	var icon_name := "GuiVisibilityVisible" if _preview_shown else "GuiVisibilityHidden"
+	var theme := EditorInterface.get_editor_theme() if Engine.is_editor_hint() else null
+	if theme != null and theme.has_icon(icon_name, "EditorIcons"):
+		_preview_button.icon = theme.get_icon(icon_name, "EditorIcons")
+		_preview_button.text = ""
+	else:
+		_preview_button.text = "◉" if _preview_shown else "○"

@@ -1,0 +1,306 @@
+[gd_scene load_steps=36 format=3 uid="uid://dv4lagv5rbkj5"]
+
+[ext_resource type="Script" uid="uid://d6a438ptk3ku" path="res://demo/showcase/scripts/showcase_3d.gd" id="1_7nbfn"]
+[ext_resource type="Shader" uid="uid://cih3ti7g2iadu" path="res://demo/showcase/shaders/beach_terrain_3d.generated.gdshader" id="2_0h4aw"]
+[ext_resource type="Shader" uid="uid://bxwip6r30jknu" path="res://demo/showcase/shaders/depth_water_3d.generated.gdshader" id="3_epq1x"]
+[ext_resource type="Shader" uid="uid://hxythd7pscee" path="res://demo/showcase/shaders/wind_grass_3d.generated.gdshader" id="4_cb0vd"]
+[ext_resource type="Shader" uid="uid://bfh16q0eremdt" path="res://demo/showcase/shaders/fog_interactive_3d.generated.gdshader" id="5_ustbv"]
+[ext_resource type="Shader" uid="uid://dnqvs4o173pbx" path="res://demo/showcase/shaders/dissolve_3d.generated.gdshader" id="6_awfvh"]
+[ext_resource type="Script" uid="uid://cels1nfbimgug" path="res://demo/showcase/scripts/player_3d.gd" id="7_qy5p5"]
+[ext_resource type="Shader" uid="uid://pfd0sm27d2mh" path="res://demo/stylized/shaders/inverted_hull_outline_3d.generated.gdshader" id="8_oqhd6"]
+[ext_resource type="Shader" uid="uid://bhsdrlae7qj4t" path="res://demo/stylized/shaders/toon_watercolor_3d.generated.gdshader" id="9_5ps4s"]
+[ext_resource type="Shader" uid="uid://d3er1e0lsswss" path="res://demo/showcase/shaders/hologram_shield_3d.generated.gdshader" id="10_m0c18"]
+[ext_resource type="Shader" uid="uid://c06eu1gcavc7s" path="res://demo/stylized/shaders/lineart_watercolor_post_3d.generated.gdshader" id="11_b3i0s"]
+[ext_resource type="Shader" uid="uid://c4mlmw1po7wh4" path="res://demo/showcase/shaders/gameboy_screen.generated.gdshader" id="12_mhivo"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_2oljk"]
+sky_top_color = Color(0.38, 0.6, 0.86, 1)
+sky_horizon_color = Color(0.78, 0.86, 0.93, 1)
+ground_bottom_color = Color(0.3, 0.45, 0.6, 1)
+ground_horizon_color = Color(0.78, 0.86, 0.93, 1)
+
+[sub_resource type="Sky" id="Sky_tk70l"]
+sky_material = SubResource("ProceduralSkyMaterial_2oljk")
+
+[sub_resource type="Environment" id="Environment_n3f65"]
+background_mode = 2
+sky = SubResource("Sky_tk70l")
+ambient_light_source = 3
+tonemap_mode = 2
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.004
+volumetric_fog_albedo = Color(0.9, 0.93, 1, 1)
+volumetric_fog_ambient_inject = 0.6
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vagd1"]
+render_priority = 0
+shader = ExtResource("2_0h4aw")
+shader_parameter/blend = null
+shader_parameter/edge_noise = null
+shader_parameter/grass = null
+shader_parameter/noise_scale = null
+shader_parameter/rock = null
+shader_parameter/rock_height = null
+shader_parameter/sand = null
+shader_parameter/sand_top = null
+shader_parameter/water_level = null
+shader_parameter/wet_sand = null
+shader_parameter/wet_width = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_66aym"]
+render_priority = 0
+shader = ExtResource("3_epq1x")
+shader_parameter/deep_color = null
+shader_parameter/depth_range = null
+shader_parameter/foam_color = null
+shader_parameter/foam_distance = null
+shader_parameter/foam_noise_scale = null
+shader_parameter/shallow_alpha = null
+shader_parameter/shallow_color = null
+shader_parameter/wave_height = null
+shader_parameter/wave_scale = null
+shader_parameter/wave_speed = null
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_8bvr4"]
+size = Vector2(600, 600)
+subdivide_width = 300
+subdivide_depth = 300
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tcj73"]
+render_priority = 0
+shader = ExtResource("4_cb0vd")
+shader_parameter/blade_height = null
+shader_parameter/player_position = null
+shader_parameter/push_radius = null
+shader_parameter/push_strength = null
+shader_parameter/root_color = null
+shader_parameter/tip_color = null
+shader_parameter/wind_scale = null
+shader_parameter/wind_speed = null
+shader_parameter/wind_strength = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_epp8i"]
+shader = ExtResource("5_ustbv")
+shader_parameter/clear_center = null
+shader_parameter/clear_falloff = null
+shader_parameter/clear_radius = null
+shader_parameter/density = null
+shader_parameter/drift = null
+shader_parameter/edge_fade = null
+shader_parameter/fog_color = null
+shader_parameter/glow = null
+shader_parameter/noise_scale = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_qjflg"]
+render_priority = 0
+shader = ExtResource("6_awfvh")
+shader_parameter/base_color = Color(0.86, 0.47, 0.36, 1)
+shader_parameter/edge_color = null
+shader_parameter/edge_width = null
+shader_parameter/glow = null
+shader_parameter/noise_scale = null
+shader_parameter/threshold = null
+
+[sub_resource type="TorusMesh" id="TorusMesh_wywb7"]
+inner_radius = 0.45
+outer_radius = 0.9
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_3lsla"]
+render_priority = 0
+shader = ExtResource("6_awfvh")
+shader_parameter/base_color = Color(0.38, 0.6, 0.82, 1)
+shader_parameter/edge_color = null
+shader_parameter/edge_width = null
+shader_parameter/glow = null
+shader_parameter/noise_scale = null
+shader_parameter/threshold = null
+
+[sub_resource type="SphereMesh" id="SphereMesh_fjwvr"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_lg3kl"]
+render_priority = 0
+shader = ExtResource("6_awfvh")
+shader_parameter/base_color = Color(0.93, 0.76, 0.38, 1)
+shader_parameter/edge_color = null
+shader_parameter/edge_width = null
+shader_parameter/glow = null
+shader_parameter/noise_scale = null
+shader_parameter/threshold = null
+
+[sub_resource type="PrismMesh" id="PrismMesh_mrigf"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_7v77q"]
+radius = 0.35
+height = 1.4
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_6lk1e"]
+render_priority = 0
+shader = ExtResource("8_oqhd6")
+shader_parameter/outline_color = null
+shader_parameter/outline_width = null
+shader_parameter/screen_constant = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ri2sk"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_6lk1e")
+shader = ExtResource("9_5ps4s")
+shader_parameter/band_softness = null
+shader_parameter/bands = null
+shader_parameter/base_color = Color(0.95, 0.55, 0.3, 1)
+shader_parameter/grain_scale = null
+shader_parameter/granulation = null
+shader_parameter/shadow_tint = null
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_ubr7o"]
+radius = 0.35
+height = 1.4
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5ojqq"]
+render_priority = 0
+shader = ExtResource("10_m0c18")
+shader_parameter/intensity = null
+shader_parameter/line_density = null
+shader_parameter/rim_power = null
+shader_parameter/scroll_speed = null
+shader_parameter/shield_color = null
+
+[sub_resource type="SphereMesh" id="SphereMesh_q228b"]
+radius = 1.1
+height = 2.2
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_h46u0"]
+render_priority = 0
+shader = ExtResource("11_b3i0s")
+shader_parameter/depth_sensitivity = null
+shader_parameter/edge_darkening = null
+shader_parameter/ink_color = null
+shader_parameter/line_width = null
+shader_parameter/normal_sensitivity = null
+shader_parameter/paint_radius = null
+shader_parameter/paper_tint = null
+shader_parameter/wobble_strength = null
+
+[sub_resource type="QuadMesh" id="QuadMesh_g3jx0"]
+flip_faces = true
+size = Vector2(2, 2)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ij2j7"]
+shader = ExtResource("12_mhivo")
+shader_parameter/brightness = null
+shader_parameter/contrast = null
+shader_parameter/dark = null
+shader_parameter/darkest = null
+shader_parameter/dither_spread = null
+shader_parameter/grid_strength = null
+shader_parameter/light = null
+shader_parameter/lightest = null
+shader_parameter/pixel_height = null
+shader_parameter/pixel_width = null
+shader_parameter/softness_lod = null
+
+[node name="Showcase3D" type="Node3D"]
+script = ExtResource("1_7nbfn")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_n3f65")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.76604444, 0.39573956, -0.50652355, 0, 0.7880108, 0.6156615, 0.6427876, -0.47162408, 0.6036513, 0, 0, 0)
+light_color = Color(1, 0.95, 0.86, 1)
+shadow_enabled = true
+directional_shadow_max_distance = 60.0
+
+[node name="Terrain" type="MeshInstance3D" parent="."]
+material_override = SubResource("ShaderMaterial_vagd1")
+
+[node name="Water" type="MeshInstance3D" parent="."]
+material_override = SubResource("ShaderMaterial_66aym")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_8bvr4")
+
+[node name="Grass" type="MultiMeshInstance3D" parent="."]
+material_override = SubResource("ShaderMaterial_tcj73")
+cast_shadow = 0
+
+[node name="FogVolume" type="FogVolume" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 3.5, -8)
+size = Vector3(28, 6, 18)
+material = SubResource("ShaderMaterial_epp8i")
+
+[node name="Statues" type="Node3D" parent="."]
+
+[node name="Statue0" type="MeshInstance3D" parent="Statues"]
+transform = Transform3D(1, 0, 0, 0, 0.34202015, -0.9396926, 0, 0.9396926, 0.34202015, -3.5, 0, 17.5)
+material_override = SubResource("ShaderMaterial_qjflg")
+mesh = SubResource("TorusMesh_wywb7")
+
+[node name="Statue1" type="MeshInstance3D" parent="Statues"]
+transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, 0, 0, 19)
+material_override = SubResource("ShaderMaterial_3lsla")
+mesh = SubResource("SphereMesh_fjwvr")
+
+[node name="Statue2" type="MeshInstance3D" parent="Statues"]
+transform = Transform3D(0.49999997, 0, 0.86602545, 0, 1, 0, -0.86602545, 0, 0.49999997, 3.5, 0, 17.5)
+material_override = SubResource("ShaderMaterial_lg3kl")
+mesh = SubResource("PrismMesh_mrigf")
+
+[node name="Player" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 12)
+script = ExtResource("7_qy5p5")
+
+[node name="Collision" type="CollisionShape3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("CapsuleShape3D_7v77q")
+
+[node name="Body" type="MeshInstance3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+material_override = SubResource("ShaderMaterial_ri2sk")
+mesh = SubResource("CapsuleMesh_ubr7o")
+
+[node name="Lantern" type="OmniLight3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+light_color = Color(1, 0.72, 0.38, 1)
+light_energy = 2.0
+light_volumetric_fog_energy = 4.0
+omni_range = 7.0
+
+[node name="Shield" type="MeshInstance3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+visible = false
+material_override = SubResource("ShaderMaterial_5ojqq")
+mesh = SubResource("SphereMesh_q228b")
+
+[node name="CameraRig" type="Node3D" parent="."]
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+transform = Transform3D(1, 0, 0, 0, 0.9135454, 0.40673664, 0, -0.40673664, 0.9135454, 0, 4.5, 8.5)
+fov = 55.0
+far = 500.0
+
+[node name="WatercolorPost" type="MeshInstance3D" parent="CameraRig/Camera3D"]
+visible = false
+material_override = SubResource("ShaderMaterial_h46u0")
+extra_cull_margin = 16384.0
+mesh = SubResource("QuadMesh_g3jx0")
+
+[node name="PostFX" type="CanvasLayer" parent="."]
+
+[node name="GameBoy" type="ColorRect" parent="PostFX"]
+visible = false
+material = SubResource("ShaderMaterial_ij2j7")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="HUD" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="Label" type="Label" parent="HUD"]
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 16.0
+offset_bottom = 12.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6

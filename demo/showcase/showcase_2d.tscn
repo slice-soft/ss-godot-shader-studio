@@ -1,0 +1,177 @@
+[gd_scene load_steps=18 format=3 uid="uid://dlnpuvsyjqd2p"]
+
+[ext_resource type="Script" uid="uid://c7vjf5ki0x3br" path="res://demo/showcase/scripts/showcase_2d.gd" id="1_04pis"]
+[ext_resource type="Shader" uid="uid://driiypigcxy3v" path="res://demo/stylized/shaders/fog_layer_2d.generated.gdshader" id="2_ww4vn"]
+[ext_resource type="Shader" uid="uid://u3gwy3eb0g8m" path="res://demo/showcase/shaders/dissolve_sprite_2d.generated.gdshader" id="3_wba48"]
+[ext_resource type="Shader" uid="uid://cp8ldheg643px" path="res://demo/stylized/shaders/sprite_outline_2d.generated.gdshader" id="4_xnlwj"]
+[ext_resource type="Shader" uid="uid://0hqrxerhsk1a" path="res://demo/showcase/shaders/water_reflection_2d.generated.gdshader" id="5_hnlou"]
+[ext_resource type="Shader" uid="uid://c4mlmw1po7wh4" path="res://demo/showcase/shaders/gameboy_screen.generated.gdshader" id="6_rvyvu"]
+[ext_resource type="Shader" uid="uid://d0ejsaflq8fth" path="res://demo/stylized/shaders/watercolor_post_2d.generated.gdshader" id="7_ygasj"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_np7rl"]
+shader = ExtResource("2_ww4vn")
+shader_parameter/density = null
+shader_parameter/fade_height = null
+shader_parameter/fog_color = null
+shader_parameter/noise_scale = null
+shader_parameter/speed = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ef2j7"]
+shader = ExtResource("3_wba48")
+shader_parameter/edge_color = null
+shader_parameter/edge_width = null
+shader_parameter/noise_scale = null
+shader_parameter/threshold = null
+
+[sub_resource type="Gradient" id="Gradient_e7wx8"]
+offsets = PackedFloat32Array(0, 0.78, 0.8, 1)
+colors = PackedColorArray(0.95, 0.62, 0.35, 1, 0.8, 0.35, 0.3, 1, 0.8, 0.35, 0.3, 0, 0.8, 0.35, 0.3, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_e4pl4"]
+gradient = SubResource("Gradient_e7wx8")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5wp7m"]
+shader = ExtResource("3_wba48")
+shader_parameter/edge_color = null
+shader_parameter/edge_width = null
+shader_parameter/noise_scale = null
+shader_parameter/threshold = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rtbqo"]
+shader = ExtResource("3_wba48")
+shader_parameter/edge_color = null
+shader_parameter/edge_width = null
+shader_parameter/noise_scale = null
+shader_parameter/threshold = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1v5hx"]
+shader = ExtResource("4_xnlwj")
+shader_parameter/outline_color = null
+shader_parameter/outline_width = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_e5w71"]
+shader = ExtResource("5_hnlou")
+shader_parameter/tint = null
+shader_parameter/water_color = null
+shader_parameter/wave_amplitude = null
+shader_parameter/wave_frequency = null
+shader_parameter/wave_speed = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_h00hs"]
+shader = ExtResource("6_rvyvu")
+shader_parameter/brightness = null
+shader_parameter/contrast = null
+shader_parameter/dark = null
+shader_parameter/darkest = null
+shader_parameter/dither_spread = null
+shader_parameter/grid_strength = null
+shader_parameter/light = null
+shader_parameter/lightest = null
+shader_parameter/pixel_height = null
+shader_parameter/pixel_width = null
+shader_parameter/softness_lod = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_phrni"]
+shader = ExtResource("7_ygasj")
+shader_parameter/boil_fps = null
+shader_parameter/edge_darkening = null
+shader_parameter/granulation = null
+shader_parameter/paint_radius = null
+shader_parameter/paper_tint = null
+shader_parameter/wobble_strength = null
+
+[node name="Showcase2D" type="Node2D"]
+script = ExtResource("1_04pis")
+
+[node name="Sky" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-400, -200, 1680, -200, 1680, 720, -400, 720)
+vertex_colors = PackedColorArray(0.45, 0.62, 0.86, 1, 0.45, 0.62, 0.86, 1, 0.98, 0.82, 0.62, 1, 0.98, 0.82, 0.62, 1)
+
+[node name="Sun" type="Polygon2D" parent="."]
+color = Color(1, 0.9, 0.6, 1)
+polygon = PackedVector2Array(1050, 250, 1048.655, 263.6563, 1044.6715, 276.78784, 1038.2029, 288.88992, 1029.4974, 299.49747, 1018.8899, 308.20288, 1006.78784, 314.67157, 993.6563, 318.65497, 980, 320, 966.3437, 318.65497, 953.21216, 314.67157, 941.1101, 308.20288, 930.5025, 299.49747, 921.7971, 288.88992, 915.3284, 276.78784, 911.34503, 263.6563, 910, 250, 911.34503, 236.34369, 915.3284, 223.21216, 921.7971, 211.11008, 930.5025, 200.50253, 941.11005, 191.79713, 953.21216, 185.32843, 966.3437, 181.34503, 980, 180, 993.6563, 181.34503, 1006.78784, 185.32843, 1018.8899, 191.79712, 1029.4974, 200.50252, 1038.2029, 211.11008, 1044.6716, 223.21216, 1048.655, 236.34369)
+
+[node name="Mountains" type="Polygon2D" parent="."]
+color = Color(0.36, 0.44, 0.6, 1)
+polygon = PackedVector2Array(-400, 470, -100, 300, 180, 250, 330, 380, 520, 190, 720, 400, 900, 230, 1100, 360, 1280, 280, 1680, 420, 1680, 470)
+
+[node name="Fog" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_np7rl")
+offset_left = -400.0
+offset_top = 300.0
+offset_right = 1680.0
+offset_bottom = 480.0
+
+[node name="Shore" type="Polygon2D" parent="."]
+color = Color(0.86, 0.76, 0.54, 1)
+polygon = PackedVector2Array(-400, 470, 1680, 470, 1680, 500, -400, 500)
+
+[node name="Dissolvers" type="Node2D" parent="."]
+
+[node name="Orb0" type="Sprite2D" parent="Dissolvers"]
+material = SubResource("ShaderMaterial_ef2j7")
+position = Vector2(300, 400)
+texture = SubResource("GradientTexture2D_e4pl4")
+
+[node name="Orb1" type="Sprite2D" parent="Dissolvers"]
+modulate = Color(0.6, 0.85, 1, 1)
+material = SubResource("ShaderMaterial_5wp7m")
+position = Vector2(600, 400)
+texture = SubResource("GradientTexture2D_e4pl4")
+
+[node name="Orb2" type="Sprite2D" parent="Dissolvers"]
+modulate = Color(0.8, 1, 0.6, 1)
+material = SubResource("ShaderMaterial_rtbqo")
+position = Vector2(900, 400)
+texture = SubResource("GradientTexture2D_e4pl4")
+
+[node name="Player" type="Sprite2D" parent="."]
+material = SubResource("ShaderMaterial_1v5hx")
+position = Vector2(160, 430)
+scale = Vector2(0.6, 0.6)
+texture = SubResource("GradientTexture2D_e4pl4")
+
+[node name="Water" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_e5w71")
+offset_left = -400.0
+offset_top = 500.0
+offset_right = 1680.0
+offset_bottom = 760.0
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(640, 360)
+
+[node name="PostFX" type="CanvasLayer" parent="."]
+
+[node name="GameBoy" type="ColorRect" parent="PostFX"]
+visible = false
+material = SubResource("ShaderMaterial_h00hs")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Watercolor" type="ColorRect" parent="PostFX"]
+visible = false
+material = SubResource("ShaderMaterial_phrni")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="HUD" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="Label" type="Label" parent="HUD"]
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 16.0
+offset_bottom = 12.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6

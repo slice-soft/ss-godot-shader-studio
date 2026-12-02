@@ -1,0 +1,399 @@
+{
+	"format_version": 1,
+	"uuid": "",
+	"name": "Dissolve Sprite 2D",
+	"shader_domain": "canvas_item",
+	"stage_config": {
+		"has_vertex": true,
+		"has_fragment": true,
+		"has_light": false
+	},
+	"nodes": [
+		{
+			"id": "node_1",
+			"definition_id": "parameter/color",
+			"title": "Edge Color",
+			"position": {
+				"x": 40.0,
+				"y": 40.0
+			},
+			"properties": {
+				"param_name": "edge_color",
+				"default_value": "vec4(1.0, 0.6, 0.2, 1.0)"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_2",
+			"definition_id": "parameter/float",
+			"title": "Dissolve",
+			"position": {
+				"x": 40.0,
+				"y": 190.0
+			},
+			"properties": {
+				"param_name": "threshold",
+				"default_value": "0.0",
+				"param_min": "0.0",
+				"param_max": "1.0",
+				"param_step": "0.001"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_3",
+			"definition_id": "parameter/float",
+			"title": "Edge Width",
+			"position": {
+				"x": 40.0,
+				"y": 430.0
+			},
+			"properties": {
+				"param_name": "edge_width",
+				"default_value": "0.08",
+				"param_min": "0.0",
+				"param_max": "0.5",
+				"param_step": "0.001"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_4",
+			"definition_id": "parameter/float",
+			"title": "Noise Scale",
+			"position": {
+				"x": 40.0,
+				"y": 670.0
+			},
+			"properties": {
+				"param_name": "noise_scale",
+				"default_value": "5.0",
+				"param_min": "0.0",
+				"param_max": "20.0",
+				"param_step": "0.01"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_5",
+			"definition_id": "input/canvas_texture",
+			"title": "Canvas Texture",
+			"position": {
+				"x": 440.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_6",
+			"definition_id": "input/uv",
+			"title": "UV",
+			"position": {
+				"x": 440.0,
+				"y": 410.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_7",
+			"definition_id": "noise/fbm",
+			"title": "FBM Noise",
+			"position": {
+				"x": 740.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_8",
+			"definition_id": "float/remap",
+			"title": "Threshold → Noise Range",
+			"position": {
+				"x": 740.0,
+				"y": 378.0
+			},
+			"properties": {
+				"out_min": "0.15",
+				"out_max": "0.9"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_9",
+			"definition_id": "math/subtract",
+			"title": "Noise - Threshold",
+			"position": {
+				"x": 1040.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_10",
+			"definition_id": "float/step",
+			"title": "Visible",
+			"position": {
+				"x": 1340.0,
+				"y": 40.0
+			},
+			"properties": {
+				"edge": "0.0"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_11",
+			"definition_id": "float/smoothstep",
+			"title": "Edge Band",
+			"position": {
+				"x": 1340.0,
+				"y": 282.0
+			},
+			"properties": {
+				"edge0": "0.0"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_12",
+			"definition_id": "math/one_minus",
+			"title": "Burn",
+			"position": {
+				"x": 1640.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_13",
+			"definition_id": "color/mix",
+			"title": "Sprite → Edge",
+			"position": {
+				"x": 1940.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_14",
+			"definition_id": "color/color_to_vec3",
+			"title": "Color to Vec3",
+			"position": {
+				"x": 2240.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_15",
+			"definition_id": "math/multiply",
+			"title": "Alpha",
+			"position": {
+				"x": 1940.0,
+				"y": 314.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_16",
+			"definition_id": "swizzle/vec3_append_w",
+			"title": "Vec3 + W",
+			"position": {
+				"x": 2540.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_17",
+			"definition_id": "output/canvas_item",
+			"title": "Canvas Item Output",
+			"position": {
+				"x": 2840.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		}
+	],
+	"edges": [
+		{
+			"id": "edge_1",
+			"from_node_id": "node_6",
+			"from_port_id": "uv",
+			"to_node_id": "node_7",
+			"to_port_id": "uv"
+		},
+		{
+			"id": "edge_2",
+			"from_node_id": "node_4",
+			"from_port_id": "value",
+			"to_node_id": "node_7",
+			"to_port_id": "scale"
+		},
+		{
+			"id": "edge_3",
+			"from_node_id": "node_2",
+			"from_port_id": "value",
+			"to_node_id": "node_8",
+			"to_port_id": "x"
+		},
+		{
+			"id": "edge_4",
+			"from_node_id": "node_7",
+			"from_port_id": "result",
+			"to_node_id": "node_9",
+			"to_port_id": "a"
+		},
+		{
+			"id": "edge_5",
+			"from_node_id": "node_8",
+			"from_port_id": "result",
+			"to_node_id": "node_9",
+			"to_port_id": "b"
+		},
+		{
+			"id": "edge_6",
+			"from_node_id": "node_9",
+			"from_port_id": "result",
+			"to_node_id": "node_10",
+			"to_port_id": "x"
+		},
+		{
+			"id": "edge_7",
+			"from_node_id": "node_3",
+			"from_port_id": "value",
+			"to_node_id": "node_11",
+			"to_port_id": "edge1"
+		},
+		{
+			"id": "edge_8",
+			"from_node_id": "node_9",
+			"from_port_id": "result",
+			"to_node_id": "node_11",
+			"to_port_id": "x"
+		},
+		{
+			"id": "edge_9",
+			"from_node_id": "node_11",
+			"from_port_id": "result",
+			"to_node_id": "node_12",
+			"to_port_id": "x"
+		},
+		{
+			"id": "edge_10",
+			"from_node_id": "node_5",
+			"from_port_id": "rgba",
+			"to_node_id": "node_13",
+			"to_port_id": "a"
+		},
+		{
+			"id": "edge_11",
+			"from_node_id": "node_1",
+			"from_port_id": "value",
+			"to_node_id": "node_13",
+			"to_port_id": "b"
+		},
+		{
+			"id": "edge_12",
+			"from_node_id": "node_12",
+			"from_port_id": "result",
+			"to_node_id": "node_13",
+			"to_port_id": "t"
+		},
+		{
+			"id": "edge_13",
+			"from_node_id": "node_13",
+			"from_port_id": "result",
+			"to_node_id": "node_14",
+			"to_port_id": "color"
+		},
+		{
+			"id": "edge_14",
+			"from_node_id": "node_5",
+			"from_port_id": "a",
+			"to_node_id": "node_15",
+			"to_port_id": "a"
+		},
+		{
+			"id": "edge_15",
+			"from_node_id": "node_10",
+			"from_port_id": "result",
+			"to_node_id": "node_15",
+			"to_port_id": "b"
+		},
+		{
+			"id": "edge_16",
+			"from_node_id": "node_14",
+			"from_port_id": "rgb",
+			"to_node_id": "node_16",
+			"to_port_id": "v"
+		},
+		{
+			"id": "edge_17",
+			"from_node_id": "node_15",
+			"from_port_id": "result",
+			"to_node_id": "node_16",
+			"to_port_id": "w"
+		},
+		{
+			"id": "edge_18",
+			"from_node_id": "node_16",
+			"from_port_id": "result",
+			"to_node_id": "node_17",
+			"to_port_id": "color"
+		}
+	],
+	"frames": [],
+	"parameters": [],
+	"subgraph_refs": [],
+	"editor_state": {
+		"generated_shader_dir": "res://demo/showcase/shaders"
+	}
+}

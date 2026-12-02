@@ -31,12 +31,15 @@ func get_all_in_category(category: String) -> Array:
 
 
 func search(query: String) -> Array:
-	if query.is_empty():
-		return get_all_definitions()
 	var q := query.to_lower()
 	var result := []
 	for id in _definitions:
 		var def: ShaderNodeDefinition = _definitions[id]
+		if def.hidden:
+			continue
+		if q.is_empty():
+			result.append(def)
+			continue
 		var found := false
 		if def.id.to_lower().contains(q):
 			found = true

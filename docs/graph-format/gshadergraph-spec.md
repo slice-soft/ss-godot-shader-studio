@@ -22,6 +22,7 @@ A `.gshadergraph` file is a UTF-8 JSON document that fully describes a visual sh
     "has_fragment": true,
     "has_light": false
   },
+  "render_modes": ["unshaded", "cull_front"],
   "nodes": [ ... ],
   "edges": [ ... ],
   "parameters": [ ... ],
@@ -40,6 +41,9 @@ Stable identifier for this graph. Generated once at creation, never changes.
 
 ### `shader_domain` (string, required)
 One of: `spatial`, `canvas_item`, `particles`, `sky`, `fog`, `fullscreen`.
+
+### `render_modes` (array of string, optional)
+Godot `render_mode` flags, emitted as `render_mode a, b;` right after `shader_type`. Omitted from the file when empty. The catalog per domain lives in `core/types/render_modes.gd` (`fullscreen` shares the `canvas_item` list; `fog` and subgraphs have none). Validation rejects unknown modes (`E050`) and two modes from one exclusive group such as `cull_back` + `cull_front` (`E051`). In the editor they are toggled from the **Render Modes** menu next to the domain selector.
 
 ### `nodes` (array)
 
@@ -141,7 +145,7 @@ Every `.generated.gdshader` produced by the compiler starts with:
 // ============================================================
 // GENERATED FILE — DO NOT EDIT MANUALLY
 // Source: res://shaders/my_shader.gshadergraph
-// Compiled by: Godot Shader Studio 0.1.0
+// Compiled by: Godot Shader Studio
 // ============================================================
 shader_type spatial;
 ```

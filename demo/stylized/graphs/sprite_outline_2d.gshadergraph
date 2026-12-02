@@ -1,0 +1,292 @@
+{
+	"format_version": 1,
+	"uuid": "",
+	"name": "Sprite Outline 2D",
+	"shader_domain": "canvas_item",
+	"stage_config": {
+		"has_vertex": true,
+		"has_fragment": true,
+		"has_light": false
+	},
+	"nodes": [
+		{
+			"id": "node_1",
+			"definition_id": "parameter/color",
+			"title": "Outline Color",
+			"position": {
+				"x": 40.0,
+				"y": 40.0
+			},
+			"properties": {
+				"param_name": "outline_color",
+				"default_value": "vec4(0.14, 0.1, 0.12, 1.0)"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_2",
+			"definition_id": "parameter/float",
+			"title": "Outline Width (px)",
+			"position": {
+				"x": 40.0,
+				"y": 190.0
+			},
+			"properties": {
+				"param_name": "outline_width",
+				"default_value": "3.0",
+				"param_min": "0.0",
+				"param_max": "6.0",
+				"param_step": "0.01"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_3",
+			"definition_id": "sampler/canvas_texture",
+			"title": "Canvas Texture Sampler",
+			"position": {
+				"x": 440.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_4",
+			"definition_id": "input/uv",
+			"title": "UV",
+			"position": {
+				"x": 440.0,
+				"y": 250.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_5",
+			"definition_id": "input/canvas_texture",
+			"title": "Canvas Texture",
+			"position": {
+				"x": 440.0,
+				"y": 460.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_6",
+			"definition_id": "edge/sprite_outline",
+			"title": "Sprite Outline",
+			"position": {
+				"x": 740.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_7",
+			"definition_id": "swizzle/split_vec4",
+			"title": "Outline RGBA",
+			"position": {
+				"x": 740.0,
+				"y": 314.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_8",
+			"definition_id": "vector/mix",
+			"title": "Outline → Sprite",
+			"position": {
+				"x": 1040.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_9",
+			"definition_id": "math/multiply",
+			"title": "Outline Alpha",
+			"position": {
+				"x": 1040.0,
+				"y": 314.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_10",
+			"definition_id": "math/max",
+			"title": "Alpha",
+			"position": {
+				"x": 1340.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_11",
+			"definition_id": "swizzle/vec3_append_w",
+			"title": "Vec3 + W",
+			"position": {
+				"x": 1640.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_12",
+			"definition_id": "output/canvas_item",
+			"title": "Canvas Item Output",
+			"position": {
+				"x": 1940.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		}
+	],
+	"edges": [
+		{
+			"id": "edge_1",
+			"from_node_id": "node_3",
+			"from_port_id": "tex",
+			"to_node_id": "node_6",
+			"to_port_id": "tex"
+		},
+		{
+			"id": "edge_2",
+			"from_node_id": "node_4",
+			"from_port_id": "uv",
+			"to_node_id": "node_6",
+			"to_port_id": "uv"
+		},
+		{
+			"id": "edge_3",
+			"from_node_id": "node_2",
+			"from_port_id": "value",
+			"to_node_id": "node_6",
+			"to_port_id": "width"
+		},
+		{
+			"id": "edge_4",
+			"from_node_id": "node_1",
+			"from_port_id": "value",
+			"to_node_id": "node_7",
+			"to_port_id": "v"
+		},
+		{
+			"id": "edge_5",
+			"from_node_id": "node_1",
+			"from_port_id": "value",
+			"to_node_id": "node_8",
+			"to_port_id": "a"
+		},
+		{
+			"id": "edge_6",
+			"from_node_id": "node_5",
+			"from_port_id": "rgb",
+			"to_node_id": "node_8",
+			"to_port_id": "b"
+		},
+		{
+			"id": "edge_7",
+			"from_node_id": "node_5",
+			"from_port_id": "a",
+			"to_node_id": "node_8",
+			"to_port_id": "t"
+		},
+		{
+			"id": "edge_8",
+			"from_node_id": "node_6",
+			"from_port_id": "mask",
+			"to_node_id": "node_9",
+			"to_port_id": "a"
+		},
+		{
+			"id": "edge_9",
+			"from_node_id": "node_7",
+			"from_port_id": "w",
+			"to_node_id": "node_9",
+			"to_port_id": "b"
+		},
+		{
+			"id": "edge_10",
+			"from_node_id": "node_5",
+			"from_port_id": "a",
+			"to_node_id": "node_10",
+			"to_port_id": "a"
+		},
+		{
+			"id": "edge_11",
+			"from_node_id": "node_9",
+			"from_port_id": "result",
+			"to_node_id": "node_10",
+			"to_port_id": "b"
+		},
+		{
+			"id": "edge_12",
+			"from_node_id": "node_8",
+			"from_port_id": "result",
+			"to_node_id": "node_11",
+			"to_port_id": "v"
+		},
+		{
+			"id": "edge_13",
+			"from_node_id": "node_10",
+			"from_port_id": "result",
+			"to_node_id": "node_11",
+			"to_port_id": "w"
+		},
+		{
+			"id": "edge_14",
+			"from_node_id": "node_11",
+			"from_port_id": "result",
+			"to_node_id": "node_12",
+			"to_port_id": "color"
+		}
+	],
+	"frames": [],
+	"parameters": [],
+	"subgraph_refs": [],
+	"editor_state": {
+		"generated_shader_dir": "res://demo/stylized/shaders"
+	}
+}

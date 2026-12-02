@@ -76,14 +76,14 @@ static func _register_input(r: NodeRegistry) -> void:
 		[], [_p("uv","UV",T.UV)],
 		"vec2 {uv} = UV;",
 		S.STAGE_VERTEX | S.STAGE_FRAGMENT,
-		S.DOMAIN_SPATIAL | S.DOMAIN_CANVAS_ITEM | S.DOMAIN_PARTICLES))
+		S.DOMAIN_SPATIAL | S.DOMAIN_CANVAS_ITEM | S.DOMAIN_FULLSCREEN))
 
 	r.register_definition(_def("input/uv2", "UV2", "Input",
 		["uv2","second uv","lightmap uv","uv channel 2"],
 		[], [_p("uv2","UV2",T.UV)],
 		"vec2 {uv2} = UV2;",
 		S.STAGE_VERTEX | S.STAGE_FRAGMENT,
-		S.DOMAIN_SPATIAL | S.DOMAIN_CANVAS_ITEM))
+		S.DOMAIN_SPATIAL))
 
 	r.register_definition(_def("input/vertex_color", "Vertex Color", "Input",
 		["vertex color","color attribute","paint color"],
@@ -175,7 +175,16 @@ static func _register_camera_screen(r: NodeRegistry) -> void:
 		[_p("width","Width",T.FLOAT), _p("height","Height",T.FLOAT),
 		 _p("inv_width","1/Width",T.FLOAT), _p("inv_height","1/Height",T.FLOAT)],
 		"float {width} = VIEWPORT_SIZE.x;\nfloat {height} = VIEWPORT_SIZE.y;\nfloat {inv_width} = 1.0 / VIEWPORT_SIZE.x;\nfloat {inv_height} = 1.0 / VIEWPORT_SIZE.y;",
-		S.STAGE_FRAGMENT, S.DOMAIN_SPATIAL | S.DOMAIN_CANVAS_ITEM | S.DOMAIN_FULLSCREEN))
+		S.STAGE_FRAGMENT, S.DOMAIN_SPATIAL))
+
+	# canvas_item has no VIEWPORT_SIZE; SCREEN_PIXEL_SIZE is its reciprocal.
+	r.register_definition(_def("camera/screen_params_2d", "Screen Params (2D)", "Camera",
+		["screen params","viewport size","screen resolution","screen pixel size","2d"],
+		[],
+		[_p("width","Width",T.FLOAT), _p("height","Height",T.FLOAT),
+		 _p("inv_width","1/Width",T.FLOAT), _p("inv_height","1/Height",T.FLOAT)],
+		"float {inv_width} = SCREEN_PIXEL_SIZE.x;\nfloat {inv_height} = SCREEN_PIXEL_SIZE.y;\nfloat {width} = 1.0 / SCREEN_PIXEL_SIZE.x;\nfloat {height} = 1.0 / SCREEN_PIXEL_SIZE.y;",
+		S.STAGE_FRAGMENT, S.DOMAIN_CANVAS_ITEM | S.DOMAIN_FULLSCREEN))
 
 	r.register_definition(_def("camera/screen_position", "Screen Position", "Camera",
 		["screen position","screen uv position","fragment screen","ndc position"],
@@ -215,7 +224,7 @@ static func _register_camera_screen(r: NodeRegistry) -> void:
 		["depth fade","camera fade","soft intersection","proximity fade"],
 		[_p("length","Length",T.FLOAT,1.0), _p("offset","Offset",T.FLOAT,0.0)],
 		[_p("result","Result",T.FLOAT)],
-		"float _df_raw_{result} = texture(_sgs_depth_fade_tex, SCREEN_UV).r;\nfloat _df_eye_{result} = PROJECTION_MATRIX[3][2] / (_df_raw_{result} + PROJECTION_MATRIX[2][2]);\nfloat _df_surf_{result} = -VERTEX.z;\nfloat {result} = clamp((_df_surf_{result} - {offset}) / max({length}, 0.001), 0.0, 1.0);",
+		"float _df_raw_{result} = texture(_sgs_depth_fade_tex, SCREEN_UV).r;\nvec4 _df_view_{result} = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, _df_raw_{result}, 1.0);\nfloat _df_scene_{result} = -_df_view_{result}.z / _df_view_{result}.w;\nfloat _df_surf_{result} = -VERTEX.z;\nfloat {result} = clamp((_df_scene_{result} - _df_surf_{result} - {offset}) / max({length}, 0.001), 0.0, 1.0);",
 		S.STAGE_FRAGMENT, S.DOMAIN_SPATIAL,
 		[], depth_fade_uni))
 
@@ -405,14 +414,27 @@ static func _register_fog(r: NodeRegistry) -> void:
 		"vec3 {pos} = WORLD_POSITION;",
 		S.STAGE_FRAGMENT, S.DOMAIN_FOG))
 
-	r.register_definition(_def("input/fog_view_direction", "View Direction (Fog)", "Input",
-		["fog view direction","fog camera direction","fog view vector"],
-		[], [_p("dir","Direction",T.VEC3)],
-		"vec3 {dir} = VIEW_DIRECTION;",
+	# Godot 4 fog() has no view direction or sky colour built-ins; these are the real ones.
+	r.register_definition(_def("input/fog_object_position", "Object Position (Fog)", "Input",
+		["fog object position","fog volume position","volume center"],
+		[], [_p("pos","Position",T.VEC3)],
+		"vec3 {pos} = OBJECT_POSITION;",
 		S.STAGE_FRAGMENT, S.DOMAIN_FOG))
 
-	r.register_definition(_def("input/fog_sky_color", "Sky Color (Fog)", "Input",
-		["fog sky color","background color","ambient fog color"],
-		[], [_p("color","Color",T.COLOR)],
-		"vec4 {color} = SKY_COLOR;",
+	r.register_definition(_def("input/fog_uvw", "UVW (Fog)", "Input",
+		["fog uvw","volume uv","3d uv","fog coordinates"],
+		[], [_p("uvw","UVW",T.VEC3)],
+		"vec3 {uvw} = UVW;",
+		S.STAGE_FRAGMENT, S.DOMAIN_FOG))
+
+	r.register_definition(_def("input/fog_size", "Volume Size (Fog)", "Input",
+		["fog size","volume size","extents"],
+		[], [_p("size","Size",T.VEC3)],
+		"vec3 {size} = SIZE;",
+		S.STAGE_FRAGMENT, S.DOMAIN_FOG))
+
+	r.register_definition(_def("input/fog_sdf", "Volume SDF (Fog)", "Input",
+		["fog sdf","signed distance","volume edge","falloff"],
+		[], [_p("sdf","SDF",T.FLOAT)],
+		"float {sdf} = SDF;",
 		S.STAGE_FRAGMENT, S.DOMAIN_FOG))

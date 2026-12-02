@@ -35,6 +35,8 @@ enum CastType {
 	IMPLICIT_SEMANTIC = 3,  # semantic → its base type
 	INCOMPATIBLE      = 4,
 	IMPLICIT_VEC3_TO_COLOR = 5,  # vec3 RGB → COLOR (vec4 with alpha=1.0)
+	IMPLICIT_INT_TO_FLOAT = 6,   # int/uint → float, or → vecN broadcast
+	IMPLICIT_MAT_RESIZE = 7,     # mat4 ↔ mat3 (mat3(m) keeps the upper-left 3x3)
 }
 
 # Stage support bitfield flags

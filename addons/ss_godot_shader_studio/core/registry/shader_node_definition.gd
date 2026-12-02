@@ -11,6 +11,8 @@ var keywords: Array = []
 var inputs: Array = []   # Array of port dicts
 var outputs: Array = []  # Array of port dicts
 
+## Node properties and their defaults ({key: default}); the editor fills in
+## missing ones when the node is created.
 var properties_schema: Dictionary = {}
 var stage_support: int = SGSTypes.STAGE_ANY
 var domain_support: int = SGSTypes.DOMAIN_ALL
@@ -19,6 +21,18 @@ var compiler_template: String = ""
 var helper_functions: Array[String] = []
 ## Auto-injected uniform (e.g. hint_screen_texture). Keys: name, type, glsl_hint, default_value.
 var auto_uniform: Dictionary = {}
+## When set, every output of the node resolves directly to this expression and the
+## node emits no code. Used for sampler sources (screen/depth textures, TEXTURE):
+## Godot's shading language has no local sampler variables, so they must be
+## referenced by name.
+var alias_expression: String = ""
+## Internal nodes the compiler inserts itself (e.g. subgraph ports); never offered
+## in the node search.
+var hidden: bool = false
+## When valid, called with the node's properties to build its template at compile
+## time (Color Ramp, Float Curve). compiler_template then only holds the template
+## for default properties.
+var template_builder: Callable = Callable()
 
 
 func get_id() -> String:           return id

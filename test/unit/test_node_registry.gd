@@ -63,3 +63,40 @@ func _search_has_id(query: String, def_id: String) -> bool:
 		if def != null and def.get_id() == def_id:
 			return true
 	return false
+
+
+# ---- Catalog fixes found by tools/verify_node_catalog.gd (#46) ----
+
+func _reg() -> NodeRegistry:
+	return Engine.get_singleton("NodeRegistry") as NodeRegistry
+
+
+func test_uv_not_offered_in_particles() -> void:
+	assert_false(_reg().get_definition("input/uv").supports_domain(SGSTypes.DOMAIN_PARTICLES))
+	assert_true(_reg().get_definition("input/uv").supports_domain(SGSTypes.DOMAIN_FULLSCREEN))
+
+
+func test_uv2_is_spatial_only() -> void:
+	assert_false(_reg().get_definition("input/uv2").supports_domain(SGSTypes.DOMAIN_CANVAS_ITEM))
+
+
+func test_derivatives_not_offered_in_particles_or_fog() -> void:
+	for id in ["math/ddx", "math/ddy", "math/fwidth"]:
+		var def := _reg().get_definition(id)
+		assert_false(def.supports_domain(SGSTypes.DOMAIN_PARTICLES), id)
+		assert_false(def.supports_domain(SGSTypes.DOMAIN_FOG), id)
+		assert_true(def.supports_domain(SGSTypes.DOMAIN_CANVAS_ITEM), id)
+
+
+func test_screen_params_split_by_domain() -> void:
+	assert_false(_reg().get_definition("camera/screen_params").supports_domain(SGSTypes.DOMAIN_CANVAS_ITEM))
+	var d2 := _reg().get_definition("camera/screen_params_2d")
+	assert_not_null(d2)
+	assert_contains(d2.compiler_template, "SCREEN_PIXEL_SIZE")
+
+
+func test_fog_inputs_use_real_builtins() -> void:
+	assert_null(_reg().get_definition("input/fog_view_direction"))
+	assert_null(_reg().get_definition("input/fog_sky_color"))
+	for id in ["input/fog_object_position", "input/fog_uvw", "input/fog_size", "input/fog_sdf"]:
+		assert_not_null(_reg().get_definition(id), id)
