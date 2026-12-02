@@ -226,6 +226,37 @@ func _save_doc(doc: ShaderGraphDocument, path: String) -> void:
 	serializer.save(doc, path)
 
 
+func test_node_previews_apply_toggle_and_disable() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("spatial")
+	var t := doc.add_node("input/time", Vector2.ZERO)
+	var s := doc.add_node("trig/sin", Vector2(200, 0))
+	doc.add_edge(t, "time", s, "x")
+	var out := doc.add_node("output/spatial", Vector2(400, 0))
+	doc.add_edge(s, "result", out, "albedo")
+	_canvas.load_document(doc)
+
+	var codes := ShaderGraphCompiler.new().compile_node_previews(doc)
+	_canvas.apply_node_previews(codes, "spatial")
+	var sin_widget = _canvas.get_node(NodePath(s))
+	var out_widget = _canvas.get_node(NodePath(out))
+	assert_true(sin_widget.has_preview(), "sin shows a preview")
+	assert_eq(sin_widget.get_preview_code(), codes[s])
+	assert_false(out_widget.has_preview(), "output node has none")
+
+	# Hiding survives a widget rebuild (setup() frees every child).
+	sin_widget._preview_button.button_pressed = false
+	assert_false(sin_widget.is_preview_shown())
+	_canvas.refresh_node_widget(doc.get_node(s))
+	assert_true(sin_widget.has_preview(), "rebuilt widget gets its preview back")
+	assert_false(sin_widget.is_preview_shown(), "and stays hidden")
+
+	_canvas.set_previews_enabled(false)
+	assert_false(sin_widget.has_preview(), "global toggle removes previews")
+	_canvas.set_previews_enabled(true)
+	assert_true(sin_widget.has_preview())
+
+
 func _remove_file_if_exists(path: String) -> void:
 	if path.is_empty() or not FileAccess.file_exists(path):
 		return

@@ -76,13 +76,15 @@ class G:
 		return id
 
 	## Rough widget height: header + one row per port; float parameters show a
-	## slider block and colour parameters a picker row.
+	## slider block and colour parameters a picker row. Regular nodes also show
+	## the editor's inline preview (80 px + margin) under their ports.
 	func _height(def: ShaderNodeDefinition) -> float:
 		if def.id == "parameter/float":
 			return 200.0
 		if def.id.begins_with("parameter/"):
 			return 110.0
-		return 50.0 + 32.0 * maxi(def.inputs.size(), def.outputs.size())
+		var preview := 0.0 if def.id.begins_with("output/") else 88.0
+		return 50.0 + 32.0 * maxi(def.inputs.size(), def.outputs.size()) + preview
 
 	## Float parameters get a slider range that contains their default.
 	func param(kind: String, name: String, default_value: String, title: String = "") -> String:

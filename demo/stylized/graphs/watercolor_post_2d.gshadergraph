@@ -134,7 +134,7 @@
 			"title": "Screen UV",
 			"position": {
 				"x": 440.0,
-				"y": 162.0
+				"y": 250.0
 			},
 			"properties": {
 
@@ -148,7 +148,7 @@
 			"title": "Time",
 			"position": {
 				"x": 440.0,
-				"y": 284.0
+				"y": 460.0
 			},
 			"properties": {
 
@@ -176,7 +176,7 @@
 			"title": "Boil Step",
 			"position": {
 				"x": 740.0,
-				"y": 194.0
+				"y": 282.0
 			},
 			"properties": {
 
@@ -218,7 +218,7 @@
 			"title": "Sobel Edges",
 			"position": {
 				"x": 1340.0,
-				"y": 226.0
+				"y": 314.0
 			},
 			"properties": {
 				"thickness": "2.0"
@@ -232,7 +232,7 @@
 			"title": "Paper Grain",
 			"position": {
 				"x": 1340.0,
-				"y": 412.0
+				"y": 588.0
 			},
 			"properties": {
 				"scale": "36.0"
@@ -260,7 +260,7 @@
 			"title": "Paper",
 			"position": {
 				"x": 1640.0,
-				"y": 290.0
+				"y": 378.0
 			},
 			"properties": {
 				"b": "vec3(1.0)"

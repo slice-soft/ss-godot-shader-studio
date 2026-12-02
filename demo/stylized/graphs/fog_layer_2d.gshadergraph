@@ -113,7 +113,7 @@
 			"title": "Time",
 			"position": {
 				"x": 440.0,
-				"y": 162.0
+				"y": 250.0
 			},
 			"properties": {
 
@@ -170,7 +170,7 @@
 			"title": "UV.y",
 			"position": {
 				"x": 740.0,
-				"y": 226.0
+				"y": 314.0
 			},
 			"properties": {
 
@@ -184,7 +184,7 @@
 			"title": "Vertical Fade",
 			"position": {
 				"x": 1340.0,
-				"y": 226.0
+				"y": 314.0
 			},
 			"properties": {
 				"edge0": "0.0"
@@ -212,7 +212,7 @@
 			"title": "Multiply",
 			"position": {
 				"x": 1640.0,
-				"y": 194.0
+				"y": 282.0
 			},
 			"properties": {
 
@@ -226,7 +226,7 @@
 			"title": "Color to Vec3",
 			"position": {
 				"x": 1640.0,
-				"y": 348.0
+				"y": 524.0
 			},
 			"properties": {
 

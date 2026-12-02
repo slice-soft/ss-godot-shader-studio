@@ -186,7 +186,7 @@
 			"title": "Screen Sampler",
 			"position": {
 				"x": 440.0,
-				"y": 162.0
+				"y": 250.0
 			},
 			"properties": {
 
@@ -200,7 +200,7 @@
 			"title": "Depth Sampler",
 			"position": {
 				"x": 440.0,
-				"y": 284.0
+				"y": 460.0
 			},
 			"properties": {
 
@@ -214,7 +214,7 @@
 			"title": "Normal-Roughness Sampler",
 			"position": {
 				"x": 440.0,
-				"y": 406.0
+				"y": 670.0
 			},
 			"properties": {
 
@@ -228,7 +228,7 @@
 			"title": "Screen UV",
 			"position": {
 				"x": 440.0,
-				"y": 528.0
+				"y": 880.0
 			},
 			"properties": {
 
@@ -270,7 +270,7 @@
 			"title": "Sobel Edges",
 			"position": {
 				"x": 1040.0,
-				"y": 226.0
+				"y": 314.0
 			},
 			"properties": {
 				"thickness": "2.0"
@@ -284,7 +284,7 @@
 			"title": "Paper Grain",
 			"position": {
 				"x": 1040.0,
-				"y": 412.0
+				"y": 588.0
 			},
 			"properties": {
 				"scale": "38.0"
@@ -312,7 +312,7 @@
 			"title": "Paper",
 			"position": {
 				"x": 1340.0,
-				"y": 290.0
+				"y": 378.0
 			},
 			"properties": {
 				"b": "vec3(1.0)"
@@ -340,7 +340,7 @@
 			"title": "Depth Edges",
 			"position": {
 				"x": 1040.0,
-				"y": 566.0
+				"y": 830.0
 			},
 			"properties": {
 
@@ -354,7 +354,7 @@
 			"title": "Normal Edges",
 			"position": {
 				"x": 1040.0,
-				"y": 752.0
+				"y": 1104.0
 			},
 			"properties": {
 
@@ -368,7 +368,7 @@
 			"title": "Depth Lines",
 			"position": {
 				"x": 1340.0,
-				"y": 476.0
+				"y": 652.0
 			},
 			"properties": {
 				"edge0": "0.0"
@@ -382,7 +382,7 @@
 			"title": "Normal Lines",
 			"position": {
 				"x": 1340.0,
-				"y": 662.0
+				"y": 926.0
 			},
 			"properties": {
 				"edge0": "0.05"
@@ -396,7 +396,7 @@
 			"title": "Lines",
 			"position": {
 				"x": 1640.0,
-				"y": 194.0
+				"y": 282.0
 			},
 			"properties": {
 
