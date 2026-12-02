@@ -21,6 +21,7 @@ func validate(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionary:
 	_pass_cycles(doc, issues)
 	_pass_outputs(doc, registry, issues)
 	_pass_render_modes(doc, issues)
+	_pass_required_samplers(doc, registry, issues)
 	return {"success": not _has_errors(issues), "issues": issues}
 
 
@@ -296,6 +297,30 @@ func _pass_stage(doc: ShaderGraphDocument, registry: NodeRegistry, issues: Array
 func _pass_render_modes(doc: ShaderGraphDocument, issues: Array) -> void:
 	for issue in SGSRenderModes.validate(doc.get_shader_domain(), doc.get_render_modes()):
 		issues.append(_issue(issue["severity"], "", "", issue["message"], issue["code"]))
+
+
+# ---- Pass: unconnected sampler inputs ----
+# A sampler has no literal default in Godot's shading language, so an unconnected
+# texture input would always produce invalid code.
+
+func _pass_required_samplers(doc: ShaderGraphDocument, registry: NodeRegistry, issues: Array) -> void:
+	var connected: Dictionary = {}
+	for e in doc.get_all_edges():
+		var edge := e as ShaderGraphEdge
+		connected["%s::%s" % [edge.to_node_id, edge.to_port_id]] = true
+	for n in doc.get_all_nodes():
+		var node := n as ShaderGraphNodeInstance
+		var def := registry.get_definition(node.definition_id)
+		if def == null or node.definition_id == "utility/subgraph":
+			continue
+		for port in def.inputs:
+			var t: int = port["type"]
+			if t != SGSTypes.ShaderType.SAMPLER2D and t != SGSTypes.ShaderType.SAMPLER_CUBE:
+				continue
+			if port.get("optional", false) or connected.has("%s::%s" % [node.id, port["id"]]):
+				continue
+			issues.append(_issue(2, node.id, port["id"],
+				"Texture input '%s' must be connected (e.g. a Texture2D Parameter or a Sampler node)." % port["name"], "E018"))
 
 
 # ---- Pass 4: Cycle detection (DFS) ----
