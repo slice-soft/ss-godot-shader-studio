@@ -266,3 +266,11 @@ func test_search_offers_light_nodes_in_spatial_and_canvas_only() -> void:
 	assert_true((_canvas._get_stage_flag() & SGSTypes.STAGE_LIGHT) != 0, "canvas_item offers light nodes")
 	doc.set_shader_domain("particles")
 	assert_eq(_canvas._get_stage_flag() & SGSTypes.STAGE_LIGHT, 0, "particles has no light()")
+func test_loading_a_graph_keeps_inline_port_values() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("spatial")
+	var ss := doc.add_node("float/smoothstep", Vector2.ZERO)
+	doc.get_node(ss).set_property("edge0", "0.05")
+	_canvas.load_document(doc)
+	assert_eq(str(doc.get_node(ss).get_property("edge0")), "0.05", "saved inline value survives load")
+	assert_eq(str(doc.get_node(ss).get_property("edge1")), "1.0", "missing values are still seeded")
