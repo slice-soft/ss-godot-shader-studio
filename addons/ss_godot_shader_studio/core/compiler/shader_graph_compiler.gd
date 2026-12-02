@@ -108,7 +108,8 @@ func _emit_nodes(nodes: Array) -> String:
 			ir_node["resolved_inputs"],
 			ir_node["output_vars"],
 			ir_node["properties"])
-		out += "\t" + line.replace("\n", "\n\t") + "\n"
+		if not line.strip_edges().is_empty():
+			out += "\t" + line.replace("\n", "\n\t") + "\n"
 		for post_line in ir_node.get("post_lines", []):
 			out += "\t" + str(post_line) + "\n"
 	return out
