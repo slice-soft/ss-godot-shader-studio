@@ -256,6 +256,8 @@ func _random_graph(rng: RandomNumberGenerator, domain: String) -> ShaderGraphDoc
 		# Repeat an earlier node now and then: duplicates must not collide.
 		if not created.is_empty() and rng.randf() < 0.15:
 			id = (created[rng.randi() % created.size()][1] as ShaderNodeDefinition).id
+		if id.begins_with("output/") and not _find(doc, id).is_empty():
+			continue  # one of each output node per graph (E031)
 		var def := _registry.get_definition(id)
 		var nid := doc.add_node(id, Vector2(i * 150, 0))
 		if rng.randf() < 0.25:

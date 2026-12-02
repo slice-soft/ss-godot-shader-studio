@@ -35,7 +35,6 @@ Cuando este documento contradice docs previas del repositorio, debe prevalecer e
 - Limitaciones principales:
   - no hay backend C++ ni toolchain nativo requerido
   - `parameters`, `subgraph_refs` y `preview_enabled` del formato siguen sin uso; `stage_config` solo filtra la busqueda de nodos
-  - no se exige un unico nodo output por grafo
   - el preview grande no tiene UI para los modos R/G/B/Alpha/UV, ni preview para `sky`/`fog`
   - `utility/custom_function` solo devuelve `float`
   - no hay tests de import plugins o del ciclo completo de `EditorPlugin`
@@ -521,7 +520,7 @@ Cada definicion comparte estas reglas base:
 #### `output/*`
 
 - Son nodos terminales por dominio.
-- `ValidationEngine` exige presencia del output correspondiente al dominio, pero no exige unicidad. Confirmado.
+- `ValidationEngine` exige presencia del output correspondiente al dominio y que cada nodo output aparezca una sola vez (`E031` en las copias extra). Confirmado.
 - `ShaderEditorPanel` intercambia automaticamente el nodo output principal cuando cambia el dominio desde el dropdown. Confirmado.
 
 #### `input/screen_texture` y `input/depth_texture`
@@ -1257,13 +1256,12 @@ Debilidad confirmada:
 | `parameters`, `subgraph_refs` y `preview_enabled` del documento estan inertes | se serializan pero nada los usa (el preview por nodo guarda su estado en el canvas) | formato adelantado a implementacion | Confirmado |
 | No hay DCE/optimizacion | los nodos sin uso se emiten igual | codigo generado mas largo; el compilador GPU los elimina | Confirmado |
 | `custom_function` solo devuelve `float` | `IRBuilder` envuelve el body como `float {result} = ...;` | expresiones vectoriales necesitan varios nodos | Confirmado |
-| No se fuerza unicidad de output node | el validador solo exige presencia | comportamiento ambiguo con multiples outputs | Confirmado |
 | `sky` y `fog` no tienen preview grande | `shader_preview.gd` los desactiva | menor ergonomia | Confirmado |
 | Modos `R/G/B/Alpha/UV` no tienen UI | `set_preview_mode()` nunca se llama | feature escondida/inaccesible | Confirmado |
 | No hay tests de import plugins ni del ciclo completo de `EditorPlugin` | suite actual | regresiones de integracion aun posibles fuera de panel/canvas/preview | Confirmado |
 | Preview de `particles` podria no ser representativo | el codigo lo trata como material 2D sobre `ColorRect` | requiere validacion manual | Pendiente de validacion |
 
-Resueltas y retiradas de esta tabla: varyings reales entre stages, validacion de `domain_support` (`E013`) y filtrado por dominio en la busqueda, defaults de `properties_schema`, preview dentro de cada nodo, nombres de parametros validados (`E060`/`E061`), ejemplos `.gssubgraph` (`shader_assets/subgraphs/`), descripcion de `plugin.cfg`, versiones alineadas y archivo `LICENSE`.
+Resueltas y retiradas de esta tabla: varyings reales entre stages, validacion de `domain_support` (`E013`) y filtrado por dominio en la busqueda, defaults de `properties_schema`, preview dentro de cada nodo, nombres de parametros validados (`E060`/`E061`), un solo nodo de cada output (`E031`), ejemplos `.gssubgraph` (`shader_assets/subgraphs/`), descripcion de `plugin.cfg`, versiones alineadas y archivo `LICENSE`.
 
 ## 16. Buenas practicas recomendadas
 
