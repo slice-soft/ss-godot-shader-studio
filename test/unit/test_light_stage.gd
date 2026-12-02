@@ -151,3 +151,24 @@ func test_domain_switch_keeps_light_output_node() -> void:
 		if (node as ShaderGraphNodeInstance).definition_id == "output/light":
 			lights += 1
 	assert_eq(lights, 1)
+
+
+## Evaluates the emitted GLSL helper semantics in GDScript to pin its contract:
+## `steps` tones evenly spread over [0, 1], first tone 0 and last tone 1.
+func _toon(value: float, steps: float, softness: float) -> float:
+	var n := maxf(floor(steps), 2.0)
+	var x := clampf(value, 0.0, 1.0) * n
+	var i := minf(floor(x), n - 1.0)
+	var w := clampf(softness, 0.0001, 1.0)
+	var up := smoothstep(1.0 - w, 1.0, x - i) if i < n - 1.0 else 0.0
+	return (i + up) / (n - 1.0)
+
+
+func test_toon_band_contract() -> void:
+	assert_eq(_toon(0.2, 2.0, 0.0), 0.0, "two tones: shadow")
+	assert_eq(_toon(0.7, 2.0, 0.0), 1.0, "two tones: light")
+	assert_eq(_toon(0.5, 3.0, 0.0), 0.5, "three tones: middle")
+	assert_eq(_toon(1.0, 3.0, 0.0), 1.0, "max value reaches full light")
+	var helper: String = LightingNodes._H_TOON_BAND
+	assert_contains(helper, "max(floor(steps), 2.0)")
+	assert_contains(helper, "/ (n - 1.0)")

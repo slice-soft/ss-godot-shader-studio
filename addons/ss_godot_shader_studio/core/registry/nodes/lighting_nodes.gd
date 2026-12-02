@@ -5,12 +5,16 @@
 ## lighting model, so a graph that uses these nodes owns its whole lighting.
 class_name LightingNodes
 
+## Quantizes [0, 1] into `steps` evenly spaced tones (at least two: shadow and
+## light). `softness` widens the transition at the top of each band.
 const _H_TOON_BAND := \
 """float _sgs_toon_band(float value, float steps, float softness) {
-	float n = max(floor(steps), 1.0);
+	float n = max(floor(steps), 2.0);
 	float x = clamp(value, 0.0, 1.0) * n;
+	float i = min(floor(x), n - 1.0);
 	float w = clamp(softness, 0.0001, 1.0);
-	return clamp((floor(x) + smoothstep(1.0 - w, 1.0, fract(x))) / n, 0.0, 1.0);
+	float up = i < n - 1.0 ? smoothstep(1.0 - w, 1.0, x - i) : 0.0;
+	return (i + up) / (n - 1.0);
 }"""
 
 
@@ -160,7 +164,7 @@ static func _register_models(r: NodeRegistry) -> void:
 
 	r.register_definition(_def("lighting/toon_band", "Toon Band", "Lighting",
 		["toon","cel","bands","stepped ramp","smooth steps","anime"],
-		[_p("value","Value",T.FLOAT,0.5), _p("steps","Steps",T.FLOAT,2.0),
+		[_p("value","Value",T.FLOAT,0.5), _p("steps","Tones",T.FLOAT,2.0),
 			_p("softness","Softness",T.FLOAT,0.05)],
 		[_p("result","Result",T.FLOAT)],
 		"float {result} = _sgs_toon_band({value}, {steps}, {softness});",
