@@ -485,11 +485,23 @@ func _pass_outputs(doc: ShaderGraphDocument, registry: NodeRegistry, issues: Arr
 		"fog":         "output/fog",
 		"fullscreen":  "output/fullscreen",
 	}
-	var required: String = required_map.get(domain, "")
-	if required.is_empty():
-		return
+	# Each output node writes the same built-ins (ALBEDO, COLOR, VERTEX...): two
+	# copies would make the result depend on node order. The first one placed is
+	# kept; every extra copy is an error.
+	var seen: Dictionary = {}
 	for n in doc.get_all_nodes():
-		if (n as ShaderGraphNodeInstance).definition_id == required:
-			return
+		var node := n as ShaderGraphNodeInstance
+		if not node.definition_id.begins_with("output/"):
+			continue
+		if seen.has(node.definition_id):
+			var def := registry.get_definition(node.definition_id)
+			var label := def.display_name if def != null else node.definition_id
+			issues.append(_issue(2, node.id, "",
+				"Only one '%s' node is allowed per graph; remove this copy." % label, "E031"))
+		else:
+			seen[node.definition_id] = node.id
+	var required: String = required_map.get(domain, "")
+	if required.is_empty() or seen.has(required):
+		return
 	issues.append(_issue(2, "", "",
 		"Document has no output node for domain '%s'. Add a '%s' node." % [domain, required], "E030"))

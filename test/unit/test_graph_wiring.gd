@@ -388,3 +388,38 @@ func test_parameter_may_share_a_name_with_helper_internals() -> void:
 	assert_contains(code, "uniform sampler2D tex;")
 	assert_contains(code, "_sgs_blur(sampler2D _sgsl_tex", "the helper's own names step aside")
 	assert_contains(code, "_sgs_blur(tex, ", "the call still passes the uniform")
+
+
+# ---------------------------------------------------------------------------
+# Output nodes
+# ---------------------------------------------------------------------------
+
+func test_each_output_node_appears_once() -> void:
+	var doc := _doc("spatial")   # already has one output/spatial
+	var extra := doc.add_node("output/spatial", Vector2(900, 300))
+	var result := validator.validate(doc, registry)
+	assert_false(result["success"])
+	assert_true(_has(result["issues"], "E031", extra), "the extra copy is the one flagged")
+	var flagged := 0
+	for issue in result["issues"]:
+		if issue["code"] == "E031":
+			flagged += 1
+	assert_eq(flagged, 1, "the first output stays valid")
+
+
+func test_different_output_nodes_can_coexist() -> void:
+	var doc := _doc("spatial")
+	doc.add_node("output/vertex_offset", Vector2(900, 300))
+	var result := validator.validate(doc, registry)
+	assert_false(_has_code(result["issues"], "E031"))
+	var twice := _doc("spatial")
+	twice.add_node("output/vertex_offset", Vector2(900, 300))
+	var dup := twice.add_node("output/vertex_offset", Vector2(900, 400))
+	assert_true(_has(validator.validate(twice, registry)["issues"], "E031", dup))
+
+
+func _has_code(issues: Array, code: String) -> bool:
+	for issue in issues:
+		if issue["code"] == code:
+			return true
+	return false
