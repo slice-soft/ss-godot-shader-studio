@@ -113,11 +113,12 @@ static func _register_canvas_light(r: NodeRegistry) -> void:
 	var L := S.STAGE_LIGHT
 	var D := S.DOMAIN_CANVAS_ITEM
 
-	# LIGHT_COLOR already includes the PointLight2D texture (its falloff).
+	# LIGHT_COLOR already includes the PointLight2D texture; its falloff usually lives
+	# in alpha, so the "Color × Energy" output folds alpha in.
 	r.register_definition(_def("light2d/color", "Light2D Color", "Lighting",
 		["light color","light2d","2d light","falloff"],
 		[], [_p("color","Color",T.COLOR), _p("energy","Energy",T.FLOAT), _p("light","Color × Energy",T.VEC3)],
-		"vec4 {color} = LIGHT_COLOR;\nfloat {energy} = LIGHT_ENERGY;\nvec3 {light} = LIGHT_COLOR.rgb * LIGHT_ENERGY;", L, D))
+		"vec4 {color} = LIGHT_COLOR;\nfloat {energy} = LIGHT_ENERGY;\nvec3 {light} = LIGHT_COLOR.rgb * LIGHT_COLOR.a * LIGHT_ENERGY;", L, D))
 
 	r.register_definition(_def("light2d/direction", "Light2D Direction", "Lighting",
 		["light direction","light2d direction","2d light vector"],
