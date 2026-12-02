@@ -875,7 +875,7 @@ func apply_port_defaults(node_inst: ShaderGraphNodeInstance) -> void:
 	if def_id.begins_with("parameter/"):
 		if node_inst.get_property("param_name") == null or \
 				str(node_inst.get_property("param_name")).is_empty():
-			node_inst.set_property("param_name", "my_param")
+			node_inst.set_property("param_name", _unique_param_name(def_id.get_file() + "_param"))
 		if node_inst.get_property("default_value") == null:
 			var _dv_default: String
 			match def_id:
@@ -885,6 +885,22 @@ func apply_port_defaults(node_inst: ShaderGraphNodeInstance) -> void:
 				_:                    _dv_default = ""
 			if not _dv_default.is_empty():
 				node_inst.set_property("default_value", _dv_default)
+
+
+## `base`, or `base_2`, `base_3`... whichever no parameter in the graph uses yet.
+func _unique_param_name(base: String) -> String:
+	var used: Dictionary = {}
+	if _document != null:
+		for n in _document.get_all_nodes():
+			var v = (n as ShaderGraphNodeInstance).get_property("param_name")
+			if v != null:
+				used[str(v)] = true
+	if not used.has(base):
+		return base
+	var i := 2
+	while used.has("%s_%d" % [base, i]):
+		i += 1
+	return "%s_%d" % [base, i]
 
 
 func _on_node_chosen(def_id: String, graph_pos: Vector2) -> void:

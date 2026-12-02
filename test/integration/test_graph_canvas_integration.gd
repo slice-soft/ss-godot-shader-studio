@@ -305,3 +305,16 @@ func test_connecting_to_a_used_input_replaces_the_wire_and_undoes() -> void:
 	assert_eq((into[0] as ShaderGraphEdge).to_port_id, in_port)
 	ur.redo()
 	assert_eq((doc.get_edges_to(sin_id)[0] as ShaderGraphEdge).from_node_id, b, "redo replaces it again")
+
+
+func test_new_parameters_get_unique_names() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("canvas_item")
+	_canvas.load_document(doc)
+	_canvas._on_node_chosen("parameter/float", Vector2.ZERO)
+	_canvas._on_node_chosen("parameter/float", Vector2(0, 100))
+	_canvas._on_node_chosen("parameter/color", Vector2(0, 200))
+	var names: Array = []
+	for n in doc.get_all_nodes():
+		names.append(str((n as ShaderGraphNodeInstance).get_property("param_name")))
+	assert_eq(names, ["float_param", "float_param_2", "color_param"])

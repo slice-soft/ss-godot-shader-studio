@@ -40,6 +40,7 @@ func _initialize() -> void:
 	_uv_cases()
 	_logic_cases()
 	_wiring_cases()
+	_texture_cases()
 	for i in range(0, _cases.size(), GRID * GRID):
 		await _render_batch(_cases.slice(i, i + GRID * GRID))
 	await _spatial_cases()
@@ -241,6 +242,56 @@ func _logic_cases() -> void:
 	_c("logical/if", {"a": 0.0, "b": 1.0, "gt": 10.0, "eq": 20.0, "lt": 30.0}, "result", 30.0)
 
 
+## Texture nodes read real textures: a 2x2 with one colour per quadrant, a flat
+## colour (filters must leave it unchanged, edge detectors must find nothing),
+## a flat normal map and a cubemap with one colour per face.
+func _texture_cases() -> void:
+	var quad := _image_texture(2, 2, [Color(1, 0, 0), Color(0, 1, 0), Color(0, 0, 1), Color(1, 1, 1)])
+	var flat := _image_texture(8, 8, [Color(0.2, 0.4, 0.6, 1.0)])
+	_tex("texture/sample_2d", quad, {"uv": Vector2(0.25, 0.25)}, "rgba", Color(1, 0, 0, 1))
+	_tex("texture/sample_2d", quad, {"uv": Vector2(0.75, 0.25)}, "g", 1.0)
+	_tex("texture/sample_2d", quad, {"uv": Vector2(0.25, 0.75)}, "rgb", Vector3(0, 0, 1))
+	_tex("texture/sample_lod", quad, {"uv": Vector2(0.75, 0.75), "lod": 0.0}, "rgb", Vector3(1, 1, 1))
+	_tex("texture/texture_size", quad, {}, "width", 2.0)
+	_tex("texture/texel_size", quad, {}, "size", Vector2(0.5, 0.5))
+	_tex("filter/blur", flat, {"uv": Vector2(0.5, 0.5)}, "rgb", Vector3(0.2, 0.4, 0.6))
+	_tex("filter/kuwahara", flat, {"uv": Vector2(0.5, 0.5)}, "rgb", Vector3(0.2, 0.4, 0.6))
+	_tex("edge/sobel", flat, {"uv": Vector2(0.5, 0.5)}, "edge", 0.0)
+	_tex("edge/sprite_outline", flat, {"uv": Vector2(0.5, 0.5)}, "mask", 0.0)
+	var faces: Array[Image] = []
+	for c in [Color(1, 0, 0), Color(0, 1, 0), Color(0, 0, 1), Color(1, 1, 0), Color(0, 1, 1), Color(1, 0, 1)]:
+		var img := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+		img.fill(c)
+		faces.append(img)
+	var cube := Cubemap.new()
+	cube.create_from_images(faces)
+	_tex("texture/sample_cube", cube, {"dir": Vector3(1, 0, 0)}, "rgb", Vector3(1, 0, 0))
+	_tex("texture/sample_cube", cube, {"dir": Vector3(0, -1, 0)}, "rgb", Vector3(1, 1, 0))
+	_tex("texture/sample_cube_lod", cube, {"dir": Vector3(0, 0, -1), "lod": 0.0}, "rgb", Vector3(1, 0, 1))
+
+
+func _tex(id: String, texture: Texture, inputs: Dictionary, out: String, expect: Variant) -> void:
+	var doc := _doc()
+	var nid := _node(doc, id, inputs)
+	var is_cube := texture is Cubemap
+	var p := doc.add_node("parameter/sampler_cube" if is_cube else "parameter/texture2d", Vector2.ZERO)
+	doc.get_node(p).set_property("param_name", "tex")
+	doc.add_edge(p, "value", nid, "tex")
+	_cases.append({"name": "%s.%s %s" % [id, out, _short(inputs)], "doc": _finish(doc, nid, out),
+			"expect": expect, "textures": {"tex": texture}})
+
+
+func _image_texture(w: int, h: int, colors: Array, format := Image.FORMAT_RGBA8) -> ImageTexture:
+	var img := Image.create(w, h, false, format)
+	if colors.size() == 1:
+		img.fill(colors[0])
+	else:
+		for y in h:
+			for x in w:
+				img.set_pixel(x, y, colors[y * w + x])
+	return ImageTexture.create_from_image(img)
+
+
 ## Values flowing through wires: chains, implicit casts, reroutes and subgraphs.
 func _wiring_cases() -> void:
 	# (2 + 3) * 4 through a reroute = 20
@@ -319,6 +370,9 @@ func _wiring_cases() -> void:
 func _spatial_cases() -> void:
 	await _spatial("effects/fresnel", {"normal": Vector3(0, 0, 1), "view": Vector3(0, 0, 1), "power": 5.0}, "result", 0.0)
 	await _spatial("effects/fresnel", {"normal": Vector3(0, 0, 1), "view": Vector3(1, 0, 0), "power": 5.0}, "result", 1.0)
+	var flat_normal := _image_texture(4, 4, [Color(0.5, 0.5, 1.0)], Image.FORMAT_RGBAF)
+	await _spatial("texture/sample_normal", {"uv": Vector2(0.5, 0.5)}, "normal", Vector3(0, 0, 1), flat_normal)
+	await _spatial("edge/normal", {"uv": Vector2(0.5, 0.5)}, "edge", 0.0, flat_normal)
 	await _spatial("uv/parallax_offset", {"uv": Vector2(0.25, 0.75), "height": 1.0, "amplitude": 0.1,
 			"view": Vector3(1, 0, 1)}, "result", Vector2(0.35, 0.75))
 
@@ -441,6 +495,9 @@ func _render_batch(batch: Array) -> void:
 			continue
 		compiled.append(true)
 		var rect := _rect(result["shader_code"], Vector2(CELL, CELL))
+		var textures: Dictionary = batch[i].get("textures", {})
+		for k in textures:
+			(rect.material as ShaderMaterial).set_shader_parameter(k, textures[k])
 		rect.position = Vector2((i % GRID) * CELL, (i / GRID) * CELL)
 		vp.add_child(rect)
 	var img := await _capture(vp)
@@ -486,11 +543,16 @@ func _expect_range(name: String, st: Dictionary, lo: float, hi: float) -> void:
 
 
 ## Renders one case in a spatial (unshaded) shader and checks ALBEDO.
-func _spatial(id: String, inputs: Dictionary, out: String, expect: Variant) -> void:
+func _spatial(id: String, inputs: Dictionary, out: String, expect: Variant,
+		texture: Texture2D = null) -> void:
 	var doc := ShaderGraphDocument.new()
 	doc.set_shader_domain("spatial")
 	doc.set_render_modes(["unshaded"])
 	var nid := _node(doc, id, inputs)
+	if texture != null:
+		var tp := doc.add_node("parameter/texture2d", Vector2.ZERO)
+		doc.get_node(tp).set_property("param_name", "tex")
+		doc.add_edge(tp, "value", nid, "tex")
 	var o := doc.add_node("output/spatial", Vector2.ZERO)
 	var def := _registry.get_definition(id)
 	if TypeSystem.get_base_type(def.get_output_type(out)) == SGSTypes.ShaderType.VEC2:
@@ -523,6 +585,8 @@ func _spatial(id: String, inputs: Dictionary, out: String, expect: Variant) -> v
 	var sh := Shader.new()
 	sh.code = result["shader_code"]
 	mat.shader = sh
+	if texture != null:
+		mat.set_shader_parameter("tex", texture)
 	mi.material_override = mat
 	vp.add_child(mi)
 	var img := await _capture(vp)

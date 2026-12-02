@@ -297,7 +297,21 @@ static func build(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionar
 				ir["fragment_nodes"].append(ir_node)
 
 	_add_identity_helper_if_used(ir)
+	_keep_helpers_off_uniform_names(ir)
 	return ir
+
+
+## Godot rejects a shader where any identifier (a helper's parameter or local, for
+## instance `tex` in _sgs_blur) has the name of a uniform. Helpers never read user
+## uniforms, so every such identifier inside a helper is its own and is renamed.
+static func _keep_helpers_off_uniform_names(ir: Dictionary) -> void:
+	var helpers: Array = ir["helper_functions"]
+	for u in ir["uniforms"]:
+		var uname: String = u["name"]
+		var re := RegEx.create_from_string("(?<![.\\w])%s(?!\\w)" % uname)
+		for i in helpers.size():
+			if re.search(helpers[i]) != null:
+				helpers[i] = re.sub(helpers[i], "_sgsl_" + uname, true)
 
 
 static func _add_identity_helper_if_used(ir: Dictionary) -> void:

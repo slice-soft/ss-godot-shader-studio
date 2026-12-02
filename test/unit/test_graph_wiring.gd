@@ -336,3 +336,55 @@ func _has(issues: Array, code: String, node_id: String) -> bool:
 		if issue["code"] == code and issue["node_id"] == node_id:
 			return true
 	return false
+
+
+# ---------------------------------------------------------------------------
+# Parameter names (they become uniforms)
+# ---------------------------------------------------------------------------
+
+func test_parameter_names_must_be_usable_uniform_names() -> void:
+	for bad in ["my param", "2x", "float", "TIME", "COLOR", "_t3", "_sgs_screen_tex", "gl_Position",
+			"floor", "texture", "mix"]:
+		var doc := _doc("canvas_item")
+		var p := _param(doc, "parameter/float", bad)
+		var sn := doc.add_node("trig/sin", Vector2(200, 0))
+		doc.add_edge(p, "value", sn, "x")
+		var result := validator.validate(doc, registry)
+		assert_true(_has(result["issues"], "E060", p), "'%s' rejected" % bad)
+	for good in ["speed", "Speed2", "_offset", "SPEED"]:
+		assert_true(ValidationEngine.is_valid_parameter_name(good), good)
+
+
+func test_one_parameter_name_cannot_have_two_types() -> void:
+	var doc := _doc("canvas_item")
+	var f := _param(doc, "parameter/float", "tint")
+	var c := _param(doc, "parameter/color", "tint")
+	var sc := doc.add_node("color/scale", Vector2(200, 0))
+	doc.add_edge(f, "value", sc, "s")
+	doc.add_edge(c, "value", sc, "v")
+	var result := validator.validate(doc, registry)
+	assert_false(result["success"], "used to compile, with the colour silently replaced by the float")
+	assert_true(_has(result["issues"], "E061", c))
+	# Same name and type: one shared uniform, fine.
+	var ok := _doc("canvas_item")
+	var a := _param(ok, "parameter/float", "speed")
+	var b := _param(ok, "parameter/float", "speed")
+	var add := ok.add_node("math/add", Vector2(200, 0))
+	ok.add_edge(a, "value", add, "a")
+	ok.add_edge(b, "value", add, "b")
+	assert_contains(_compile(ok), "speed + speed")
+
+
+func test_parameter_may_share_a_name_with_helper_internals() -> void:
+	# _sgs_blur(sampler2D tex, vec2 uv, float radius) once clashed with a uniform
+	# named "tex" and Godot rejected the shader ("Redefinition of 'tex'").
+	var doc := _doc("canvas_item")
+	var tex := _param(doc, "parameter/texture2d", "tex")
+	var blur := doc.add_node("filter/blur", Vector2(200, 0))
+	doc.add_edge(tex, "value", blur, "tex")
+	var radius := _param(doc, "parameter/float", "radius")
+	doc.add_edge(radius, "value", blur, "radius")
+	var code := _compile(doc)
+	assert_contains(code, "uniform sampler2D tex;")
+	assert_contains(code, "_sgs_blur(sampler2D _sgsl_tex", "the helper's own names step aside")
+	assert_contains(code, "_sgs_blur(tex, ", "the call still passes the uniform")

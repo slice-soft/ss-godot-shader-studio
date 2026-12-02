@@ -9,6 +9,8 @@
 ##           accepts; incompatible ones must be rejected with E010.
 ##   stages  every source type produced in the vertex stage and read in fragment
 ##           and light (varyings), per domain.
+##   shadow  a parameter named after every identifier a node's helper functions
+##           declare (Godot rejects any name clash with a uniform).
 ##   subgraphs  subgraphs (with inner reroutes, nesting and helper nodes) consumed
 ##           in every domain and stage, used twice, and feeding several stages.
 ##   fuzz    seeded random graphs (SGS_FUZZ=<count>, default 400) mixing every node,
@@ -86,6 +88,8 @@ func _initialize() -> void:
 		_sweep_stages()
 	if only.is_empty() or only == "subgraphs":
 		_sweep_subgraphs()
+	if only.is_empty() or only == "shadow":
+		_sweep_shadowing()
 	if only.is_empty() or only == "fuzz":
 		_write_subgraphs()
 		var count := int(OS.get_environment("SGS_FUZZ")) if OS.get_environment("SGS_FUZZ").is_valid_int() else 400
@@ -316,6 +320,40 @@ func _connect_random(rng: RandomNumberGenerator, doc: ShaderGraphDocument,
 		doc.add_edge(r, "out", to_id, port["id"])
 	else:
 		doc.add_edge(pick[0], pick[1], to_id, port["id"])
+
+
+# ---------------------------------------------------------------------------
+# Sweep: parameters named like helper internals
+# ---------------------------------------------------------------------------
+
+func _sweep_shadowing() -> void:
+	var word := RegEx.create_from_string("[A-Za-z_][A-Za-z0-9_]*")
+	for id in _ids:
+		var def := _registry.get_definition(id)
+		if def.helper_functions.is_empty() or id.begins_with("output/"):
+			continue
+		var domain := _first_domain(def)
+		if domain.is_empty():
+			continue
+		var names: Dictionary = {}
+		for hf in def.helper_functions:
+			for m in word.search_all(hf):
+				var w := m.get_string()
+				if ValidationEngine.is_valid_parameter_name(w):
+					names[w] = true
+		for w in names:
+			var doc := _new_doc(domain)
+			_node_under_test(doc, def, domain, "")
+			var p := doc.add_node("parameter/float", Vector2.ZERO)
+			doc.get_node(p).set_property("param_name", w)
+			var sink := doc.add_node("math/one_minus", Vector2(300, 300))
+			doc.add_edge(p, "value", sink, "x")
+			var what := "shadow %s param=%s [%s]" % [id, w, domain]
+			var result := ShaderGraphCompiler.new().compile_gd(doc)
+			if result["success"]:
+				_submit(what, result["shader_code"])
+			elif not _only_stage_codes(_codes(result)):
+				_bug("shadow-rejected", what, _codes(result))
 
 
 # ---------------------------------------------------------------------------
