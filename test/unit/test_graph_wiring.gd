@@ -465,3 +465,37 @@ func test_custom_function_types_are_checked() -> void:
 	doc.get_node(cf).set_property("output_type", "sampler2D")
 	assert_eq(SubgraphContract.custom_function_type(doc.get_node(cf), false), "float",
 			"samplers are not offered: an expression cannot produce one")
+# Subgraph input defaults and presets
+# ---------------------------------------------------------------------------
+
+func test_subgraph_input_default_value_applies_when_unwired() -> void:
+	var sub := ShaderGraphDocument.new()
+	sub.set_shader_domain("subgraph")
+	var i := _sg_port(sub, "subgraph/input", "x", Vector2.ZERO)
+	sub.get_node(i).set_property("default_value", "0.75")
+	var om := sub.add_node("math/one_minus", Vector2(200, 0))
+	var o := _sg_port(sub, "subgraph/output", "y", Vector2(400, 0))
+	sub.add_edge(i, "value", om, "x")
+	sub.add_edge(om, "result", o, "value")
+	var path := _TMP_DIR.path_join("with_default.gssubgraph")
+	GraphSerializer.new().save(sub, path)
+	var doc := _doc("canvas_item")
+	var sg := _subgraph(doc, path)
+	var sn := doc.add_node("trig/sin", Vector2(400, 0))
+	doc.add_edge(sg, "y", sn, "x")
+	assert_contains(_compile(doc), "= 0.75;", "the input's own default")
+	doc.get_node(sg).set_property("x", "0.1")
+	assert_contains(_compile(doc), "= 0.1;", "a value typed on the Subgraph node wins")
+
+
+func test_every_preset_lists_with_name_and_domains() -> void:
+	var presets := PresetLibrary.list(true)
+	assert_eq(presets.size(), 6)
+	for p in presets:
+		assert_false(str(p["name"]).is_empty(), str(p["path"]))
+		assert_true(int(p["domains"]) & SGSTypes.DOMAIN_SPATIAL != 0, "%s works in 3D" % p["name"])
+		var contract := SubgraphContract.load_contract_from_path(p["path"])
+		assert_true(contract.get("valid", false), str(p["path"]))
+		assert_true(contract["outputs"].size() > 0)
+	assert_eq(PresetLibrary.search("fire", SGSTypes.DOMAIN_CANVAS_ITEM).map(func(p): return p["name"]), ["Flame"])
+	assert_eq(PresetLibrary.search("rim", SGSTypes.DOMAIN_CANVAS_ITEM).size(), 0, "3D-only")

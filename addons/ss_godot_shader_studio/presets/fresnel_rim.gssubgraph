@@ -1,0 +1,209 @@
+{
+	"format_version": 1,
+	"uuid": "",
+	"name": "Fresnel Rim",
+	"shader_domain": "subgraph",
+	"stage_config": {
+		"has_vertex": true,
+		"has_fragment": true,
+		"has_light": false
+	},
+	"nodes": [
+		{
+			"id": "node_1",
+			"definition_id": "subgraph/input",
+			"title": "subgraph/input",
+			"position": {
+				"x": 0.0,
+				"y": 0.0
+			},
+			"properties": {
+				"input_name": "normal",
+				"input_type": "vec3",
+				"port_id": "normal",
+				"default_value": "NORMAL"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_2",
+			"definition_id": "subgraph/input",
+			"title": "subgraph/input",
+			"position": {
+				"x": 0.0,
+				"y": 70.0
+			},
+			"properties": {
+				"input_name": "view",
+				"input_type": "vec3",
+				"port_id": "view",
+				"default_value": "VIEW"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_3",
+			"definition_id": "subgraph/input",
+			"title": "subgraph/input",
+			"position": {
+				"x": 0.0,
+				"y": 140.0
+			},
+			"properties": {
+				"input_name": "power",
+				"input_type": "float",
+				"port_id": "power",
+				"default_value": "3.0"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_4",
+			"definition_id": "subgraph/input",
+			"title": "subgraph/input",
+			"position": {
+				"x": 0.0,
+				"y": 210.0
+			},
+			"properties": {
+				"input_name": "color",
+				"input_type": "color",
+				"port_id": "color",
+				"default_value": "vec4(0.4, 0.8, 1.0, 1.0)"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_5",
+			"definition_id": "effects/fresnel",
+			"title": "effects/fresnel",
+			"position": {
+				"x": 160.0,
+				"y": 0.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_6",
+			"definition_id": "vector/scale",
+			"title": "vector/scale",
+			"position": {
+				"x": 320.0,
+				"y": 0.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_7",
+			"definition_id": "subgraph/output",
+			"title": "subgraph/output",
+			"position": {
+				"x": 1400.0,
+				"y": 420.0
+			},
+			"properties": {
+				"output_name": "emission",
+				"output_type": "vec3",
+				"port_id": "emission"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_8",
+			"definition_id": "subgraph/output",
+			"title": "subgraph/output",
+			"position": {
+				"x": 1400.0,
+				"y": 490.0
+			},
+			"properties": {
+				"output_name": "rim",
+				"output_type": "float",
+				"port_id": "rim"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		}
+	],
+	"edges": [
+		{
+			"id": "edge_1",
+			"from_node_id": "node_1",
+			"from_port_id": "value",
+			"to_node_id": "node_5",
+			"to_port_id": "normal"
+		},
+		{
+			"id": "edge_2",
+			"from_node_id": "node_2",
+			"from_port_id": "value",
+			"to_node_id": "node_5",
+			"to_port_id": "view"
+		},
+		{
+			"id": "edge_3",
+			"from_node_id": "node_3",
+			"from_port_id": "value",
+			"to_node_id": "node_5",
+			"to_port_id": "power"
+		},
+		{
+			"id": "edge_4",
+			"from_node_id": "node_4",
+			"from_port_id": "value",
+			"to_node_id": "node_6",
+			"to_port_id": "v"
+		},
+		{
+			"id": "edge_5",
+			"from_node_id": "node_5",
+			"from_port_id": "result",
+			"to_node_id": "node_6",
+			"to_port_id": "s"
+		},
+		{
+			"id": "edge_6",
+			"from_node_id": "node_6",
+			"from_port_id": "result",
+			"to_node_id": "node_7",
+			"to_port_id": "value"
+		},
+		{
+			"id": "edge_7",
+			"from_node_id": "node_5",
+			"from_port_id": "result",
+			"to_node_id": "node_8",
+			"to_port_id": "value"
+		}
+	],
+	"frames": [],
+	"parameters": [],
+	"subgraph_refs": [],
+	"editor_state": {
+		"preset_description": "Glowing rim light around the silhouette (3D).",
+		"preset_keywords": [
+			"fresnel",
+			"rim",
+			"rim light",
+			"glow",
+			"outline glow",
+			"shield"
+		],
+		"preset_domains": [
+			"spatial"
+		]
+	}
+}

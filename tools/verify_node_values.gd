@@ -392,6 +392,25 @@ func _wiring_cases() -> void:
 	_case("vertex→fragment varying", _finish(doc, fr, "result"), 0.375)
 
 
+## Presets dropped as they come (defaults only), over a 64x64 canvas.
+func _preset_cases() -> void:
+	var dir := PresetLibrary.PRESET_DIR
+	# Dissolve: nothing dissolved at amount 0, everything at amount above 1.
+	for amount in [["0.0", 1.0], ["1.5", 0.0]]:
+		var d := _doc()
+		var sg := d.add_node("utility/subgraph", Vector2.ZERO)
+		d.get_node(sg).set_properties({"subgraph_path": dir.path_join("dissolve_edge.gssubgraph"), "amount": amount[0]})
+		var st := await _stats_of(_finish(d, sg, "alpha"))
+		_check("preset Dissolve Edge alpha mean amount=%s" % amount[0], st["mean"], amount[1])
+	# [preset, output, min, max, channel]: water is judged on green, its main hue.
+	for spec in [["water_ripples", "color", 0.0, 1.0, 1], ["flame", "alpha", 0.0, 1.0, 0],
+			["hologram", "alpha", 0.0, 0.8, 0], ["flame", "color", 0.0, 1.0, 0]]:
+		var d := _doc()
+		var sg := d.add_node("utility/subgraph", Vector2.ZERO)
+		d.get_node(sg).set_property("subgraph_path", dir.path_join(spec[0] + ".gssubgraph"))
+		_expect_range("preset %s.%s" % spec.slice(0, 2), await _stats_of(_finish(d, sg, spec[1]), spec[4]), spec[2], spec[3])
+
+
 ## Nodes that only exist in 3D shaders, rendered unshaded (ALBEDO, three channels).
 func _spatial_cases() -> void:
 	await _spatial("effects/fresnel", {"normal": Vector3(0, 0, 1), "view": Vector3(0, 0, 1), "power": 5.0}, "result", 0.0)
@@ -430,6 +449,7 @@ func _statistical_cases() -> void:
 	var v3 := _node(d3, "noise/voronoi_3d", {"scale": 6.0})
 	d3.add_edge(pos, "result", v3, "pos")
 	_expect_range("noise/voronoi_3d.distance", await _stats_of(_finish(d3, v3, "distance")), 0.0, 1.5)
+	await _preset_cases()
 	for value in [0.25, 0.5, 0.75]:
 		var doc := _doc()
 		var d := _node(doc, "effects/dither", {"value": value})
@@ -552,8 +572,8 @@ func _render_batch(batch: Array) -> void:
 	vp.queue_free()
 
 
-## min / max / mean / standard deviation of the red channel over 64x64 pixels.
-func _stats_of(doc: ShaderGraphDocument) -> Dictionary:
+## min / max / mean / standard deviation of one channel (red by default) over 64x64 pixels.
+func _stats_of(doc: ShaderGraphDocument, channel := 0) -> Dictionary:
 	var result := ShaderGraphCompiler.new().compile_gd(doc)
 	if not result["success"]:
 		_fail("statistical", "compile error %s" % str(result["issues"]), null)
@@ -567,7 +587,7 @@ func _stats_of(doc: ShaderGraphDocument) -> Dictionary:
 	var hi := -INF
 	for y in 64:
 		for x in 64:
-			var v := img.get_pixel(x, y).r
+			var v: float = img.get_pixel(x, y)[channel]
 			total += v
 			total_sq += v * v
 			lo = minf(lo, v)

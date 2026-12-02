@@ -1,0 +1,332 @@
+{
+	"format_version": 1,
+	"uuid": "",
+	"name": "Dissolve Edge",
+	"shader_domain": "subgraph",
+	"stage_config": {
+		"has_vertex": true,
+		"has_fragment": true,
+		"has_light": false
+	},
+	"nodes": [
+		{
+			"id": "node_1",
+			"definition_id": "subgraph/input",
+			"title": "subgraph/input",
+			"position": {
+				"x": 0.0,
+				"y": 0.0
+			},
+			"properties": {
+				"input_name": "uv",
+				"input_type": "vec2",
+				"port_id": "uv",
+				"default_value": "UV"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_2",
+			"definition_id": "subgraph/input",
+			"title": "subgraph/input",
+			"position": {
+				"x": 0.0,
+				"y": 70.0
+			},
+			"properties": {
+				"input_name": "amount",
+				"input_type": "float",
+				"port_id": "amount",
+				"default_value": "0.5"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_3",
+			"definition_id": "subgraph/input",
+			"title": "subgraph/input",
+			"position": {
+				"x": 0.0,
+				"y": 140.0
+			},
+			"properties": {
+				"input_name": "edge_width",
+				"input_type": "float",
+				"port_id": "edge_width",
+				"default_value": "0.05"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_4",
+			"definition_id": "subgraph/input",
+			"title": "subgraph/input",
+			"position": {
+				"x": 0.0,
+				"y": 210.0
+			},
+			"properties": {
+				"input_name": "edge_color",
+				"input_type": "color",
+				"port_id": "edge_color",
+				"default_value": "vec4(1.0, 0.5, 0.1, 1.0)"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_5",
+			"definition_id": "subgraph/input",
+			"title": "subgraph/input",
+			"position": {
+				"x": 0.0,
+				"y": 280.0
+			},
+			"properties": {
+				"input_name": "scale",
+				"input_type": "float",
+				"port_id": "scale",
+				"default_value": "8.0"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_6",
+			"definition_id": "effects/value_noise",
+			"title": "effects/value_noise",
+			"position": {
+				"x": 160.0,
+				"y": 0.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_7",
+			"definition_id": "float/step",
+			"title": "float/step",
+			"position": {
+				"x": 320.0,
+				"y": 0.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_8",
+			"definition_id": "math/add",
+			"title": "math/add",
+			"position": {
+				"x": 480.0,
+				"y": 0.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_9",
+			"definition_id": "float/step",
+			"title": "float/step",
+			"position": {
+				"x": 640.0,
+				"y": 0.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_10",
+			"definition_id": "math/subtract",
+			"title": "math/subtract",
+			"position": {
+				"x": 800.0,
+				"y": 0.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_11",
+			"definition_id": "vector/scale",
+			"title": "vector/scale",
+			"position": {
+				"x": 960.0,
+				"y": 0.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_12",
+			"definition_id": "subgraph/output",
+			"title": "subgraph/output",
+			"position": {
+				"x": 1400.0,
+				"y": 770.0
+			},
+			"properties": {
+				"output_name": "alpha",
+				"output_type": "float",
+				"port_id": "alpha"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_13",
+			"definition_id": "subgraph/output",
+			"title": "subgraph/output",
+			"position": {
+				"x": 1400.0,
+				"y": 840.0
+			},
+			"properties": {
+				"output_name": "emission",
+				"output_type": "vec3",
+				"port_id": "emission"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		}
+	],
+	"edges": [
+		{
+			"id": "edge_1",
+			"from_node_id": "node_1",
+			"from_port_id": "value",
+			"to_node_id": "node_6",
+			"to_port_id": "uv"
+		},
+		{
+			"id": "edge_2",
+			"from_node_id": "node_5",
+			"from_port_id": "value",
+			"to_node_id": "node_6",
+			"to_port_id": "scale"
+		},
+		{
+			"id": "edge_3",
+			"from_node_id": "node_2",
+			"from_port_id": "value",
+			"to_node_id": "node_7",
+			"to_port_id": "edge"
+		},
+		{
+			"id": "edge_4",
+			"from_node_id": "node_6",
+			"from_port_id": "result",
+			"to_node_id": "node_7",
+			"to_port_id": "x"
+		},
+		{
+			"id": "edge_5",
+			"from_node_id": "node_2",
+			"from_port_id": "value",
+			"to_node_id": "node_8",
+			"to_port_id": "a"
+		},
+		{
+			"id": "edge_6",
+			"from_node_id": "node_3",
+			"from_port_id": "value",
+			"to_node_id": "node_8",
+			"to_port_id": "b"
+		},
+		{
+			"id": "edge_7",
+			"from_node_id": "node_8",
+			"from_port_id": "result",
+			"to_node_id": "node_9",
+			"to_port_id": "edge"
+		},
+		{
+			"id": "edge_8",
+			"from_node_id": "node_6",
+			"from_port_id": "result",
+			"to_node_id": "node_9",
+			"to_port_id": "x"
+		},
+		{
+			"id": "edge_9",
+			"from_node_id": "node_7",
+			"from_port_id": "result",
+			"to_node_id": "node_10",
+			"to_port_id": "a"
+		},
+		{
+			"id": "edge_10",
+			"from_node_id": "node_9",
+			"from_port_id": "result",
+			"to_node_id": "node_10",
+			"to_port_id": "b"
+		},
+		{
+			"id": "edge_11",
+			"from_node_id": "node_4",
+			"from_port_id": "value",
+			"to_node_id": "node_11",
+			"to_port_id": "v"
+		},
+		{
+			"id": "edge_12",
+			"from_node_id": "node_10",
+			"from_port_id": "result",
+			"to_node_id": "node_11",
+			"to_port_id": "s"
+		},
+		{
+			"id": "edge_13",
+			"from_node_id": "node_7",
+			"from_port_id": "result",
+			"to_node_id": "node_12",
+			"to_port_id": "value"
+		},
+		{
+			"id": "edge_14",
+			"from_node_id": "node_11",
+			"from_port_id": "result",
+			"to_node_id": "node_13",
+			"to_port_id": "value"
+		}
+	],
+	"frames": [],
+	"parameters": [],
+	"subgraph_refs": [],
+	"editor_state": {
+		"preset_description": "Noise dissolve: alpha mask and a glowing burn edge.",
+		"preset_keywords": [
+			"dissolve",
+			"burn",
+			"disintegrate",
+			"fade",
+			"cutout"
+		],
+		"preset_domains": [
+			"spatial",
+			"canvas_item",
+			"fullscreen"
+		]
+	}
+}

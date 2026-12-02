@@ -1,0 +1,254 @@
+{
+	"format_version": 1,
+	"uuid": "",
+	"name": "Toon Light",
+	"shader_domain": "subgraph",
+	"stage_config": {
+		"has_vertex": true,
+		"has_fragment": true,
+		"has_light": false
+	},
+	"nodes": [
+		{
+			"id": "node_1",
+			"definition_id": "subgraph/input",
+			"title": "subgraph/input",
+			"position": {
+				"x": 0.0,
+				"y": 0.0
+			},
+			"properties": {
+				"input_name": "normal",
+				"input_type": "vec3",
+				"port_id": "normal",
+				"default_value": "NORMAL"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_2",
+			"definition_id": "subgraph/input",
+			"title": "subgraph/input",
+			"position": {
+				"x": 0.0,
+				"y": 70.0
+			},
+			"properties": {
+				"input_name": "light_dir",
+				"input_type": "vec3",
+				"port_id": "light_dir",
+				"default_value": "vec3(0.5, 0.8, 0.3)"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_3",
+			"definition_id": "subgraph/input",
+			"title": "subgraph/input",
+			"position": {
+				"x": 0.0,
+				"y": 140.0
+			},
+			"properties": {
+				"input_name": "steps",
+				"input_type": "float",
+				"port_id": "steps",
+				"default_value": "3.0"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_4",
+			"definition_id": "subgraph/input",
+			"title": "subgraph/input",
+			"position": {
+				"x": 0.0,
+				"y": 210.0
+			},
+			"properties": {
+				"input_name": "lit",
+				"input_type": "color",
+				"port_id": "lit",
+				"default_value": "vec4(0.95, 0.85, 0.7, 1.0)"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_5",
+			"definition_id": "subgraph/input",
+			"title": "subgraph/input",
+			"position": {
+				"x": 0.0,
+				"y": 280.0
+			},
+			"properties": {
+				"input_name": "shadow",
+				"input_type": "color",
+				"port_id": "shadow",
+				"default_value": "vec4(0.3, 0.25, 0.4, 1.0)"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_6",
+			"definition_id": "lighting/lambert",
+			"title": "lighting/lambert",
+			"position": {
+				"x": 160.0,
+				"y": 0.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_7",
+			"definition_id": "effects/toon_ramp",
+			"title": "effects/toon_ramp",
+			"position": {
+				"x": 320.0,
+				"y": 0.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_8",
+			"definition_id": "vector/mix",
+			"title": "vector/mix",
+			"position": {
+				"x": 480.0,
+				"y": 0.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_9",
+			"definition_id": "subgraph/output",
+			"title": "subgraph/output",
+			"position": {
+				"x": 1400.0,
+				"y": 560.0
+			},
+			"properties": {
+				"output_name": "color",
+				"output_type": "vec3",
+				"port_id": "color"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_10",
+			"definition_id": "subgraph/output",
+			"title": "subgraph/output",
+			"position": {
+				"x": 1400.0,
+				"y": 630.0
+			},
+			"properties": {
+				"output_name": "light",
+				"output_type": "float",
+				"port_id": "light"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		}
+	],
+	"edges": [
+		{
+			"id": "edge_1",
+			"from_node_id": "node_1",
+			"from_port_id": "value",
+			"to_node_id": "node_6",
+			"to_port_id": "normal"
+		},
+		{
+			"id": "edge_2",
+			"from_node_id": "node_2",
+			"from_port_id": "value",
+			"to_node_id": "node_6",
+			"to_port_id": "light"
+		},
+		{
+			"id": "edge_3",
+			"from_node_id": "node_6",
+			"from_port_id": "result",
+			"to_node_id": "node_7",
+			"to_port_id": "value"
+		},
+		{
+			"id": "edge_4",
+			"from_node_id": "node_3",
+			"from_port_id": "value",
+			"to_node_id": "node_7",
+			"to_port_id": "steps"
+		},
+		{
+			"id": "edge_5",
+			"from_node_id": "node_5",
+			"from_port_id": "value",
+			"to_node_id": "node_8",
+			"to_port_id": "a"
+		},
+		{
+			"id": "edge_6",
+			"from_node_id": "node_4",
+			"from_port_id": "value",
+			"to_node_id": "node_8",
+			"to_port_id": "b"
+		},
+		{
+			"id": "edge_7",
+			"from_node_id": "node_7",
+			"from_port_id": "result",
+			"to_node_id": "node_8",
+			"to_port_id": "t"
+		},
+		{
+			"id": "edge_8",
+			"from_node_id": "node_8",
+			"from_port_id": "result",
+			"to_node_id": "node_9",
+			"to_port_id": "value"
+		},
+		{
+			"id": "edge_9",
+			"from_node_id": "node_7",
+			"from_port_id": "result",
+			"to_node_id": "node_10",
+			"to_port_id": "value"
+		}
+	],
+	"frames": [],
+	"parameters": [],
+	"subgraph_refs": [],
+	"editor_state": {
+		"preset_description": "Banded cel shading between a shadow and a lit colour (3D).",
+		"preset_keywords": [
+			"toon",
+			"cel",
+			"cel shading",
+			"anime",
+			"bands",
+			"npr"
+		],
+		"preset_domains": [
+			"spatial"
+		]
+	}
+}
