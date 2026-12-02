@@ -95,6 +95,7 @@ func _collect_suites() -> Dictionary:
 		"res://test/integration/test_godot_shader_parser.gd",
 		"res://test/integration/test_graph_combinations.gd",
 		"res://test/integration/test_node_values.gd",
+		"res://test/integration/test_import_plugins.gd",
 	]
 
 	var suites: Array = []
