@@ -63,6 +63,14 @@ godot --headless --editor --path . --quit
 godot --headless --path . --script test/runner.gd
 ```
 
+To check that every node really compiles in Godot (not only in Shader Studio), run the catalog sweep with a real renderer — no `--headless`, since the dummy driver skips shader compilation:
+
+```bash
+godot --path . --script tools/verify_node_catalog.gd 2>&1 | grep -E "@@DONE|@@SGS_FAIL|SHADER ERROR"
+```
+
+It compiles each node in every domain and stage it declares; a `SHADER ERROR` belongs to the closest preceding `@@CASE` line. `SGS_FILTER=vector` limits the sweep to matching ids.
+
 > The first command regenerates `.godot/global_script_class_cache.cfg`. It is required after adding any new file that declares a `class_name`. Skip it and the runner will fail with `"Could not find type"` errors.
 
 ## Release Flow
