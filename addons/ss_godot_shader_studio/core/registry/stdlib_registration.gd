@@ -19,3 +19,4 @@ static func register_all(registry: NodeRegistry) -> void:
 	EffectsNodes.register(registry)
 	LightingNodes.register(registry)
 	StylizedNodes.register(registry)
+	SubgraphFlattener.register(registry)

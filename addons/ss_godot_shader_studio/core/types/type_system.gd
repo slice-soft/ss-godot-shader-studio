@@ -113,13 +113,26 @@ static func get_cast_type(from: int, to: int) -> int:
 	if f == SGSTypes.ShaderType.VEC3 and to == SGSTypes.ShaderType.COLOR:
 		return SGSTypes.CastType.IMPLICIT_VEC3_TO_COLOR
 
-	# vecN → vecM truncation (N > M)
-	var fc := get_component_count(f)
-	var tc := get_component_count(t2)
-	if fc > 1 and tc > 1 and fc > tc:
+	# int/uint → float or vecN (GLSL has no implicit int → float conversion)
+	if f == SGSTypes.ShaderType.INT or f == SGSTypes.ShaderType.UINT:
+		if t2 in [SGSTypes.ShaderType.FLOAT, SGSTypes.ShaderType.VEC2,
+				SGSTypes.ShaderType.VEC3, SGSTypes.ShaderType.VEC4]:
+			return SGSTypes.CastType.IMPLICIT_INT_TO_FLOAT
+
+	if (f == SGSTypes.ShaderType.MAT4 and t2 == SGSTypes.ShaderType.MAT3) \
+			or (f == SGSTypes.ShaderType.MAT3 and t2 == SGSTypes.ShaderType.MAT4):
+		return SGSTypes.CastType.IMPLICIT_MAT_RESIZE
+
+	# vecN → vecM truncation (N > M). Vectors only: a matrix has no .xyz swizzle.
+	if _is_vector(f) and _is_vector(t2) \
+			and get_component_count(f) > get_component_count(t2):
 		return SGSTypes.CastType.IMPLICIT_TRUNCATE
 
 	return SGSTypes.CastType.INCOMPATIBLE
+
+
+static func _is_vector(base: int) -> bool:
+	return base in [SGSTypes.ShaderType.VEC2, SGSTypes.ShaderType.VEC3, SGSTypes.ShaderType.VEC4]
 
 
 static func are_compatible(from: int, to: int) -> bool:

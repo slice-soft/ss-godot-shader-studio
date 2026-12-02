@@ -409,17 +409,32 @@ func _on_connection_request(from_node: StringName, from_port: int,
 		return
 	var from_port_id: String = outputs[from_port]["id"]
 	var to_port_id: String   = inputs[to_port]["id"]
-	var edge_id := _document.add_edge(from_node, from_port_id, to_node, to_port_id)
+	var fn := String(from_node)
+	var tn := String(to_node)
+	# An input holds one wire: dropping a new one on a connected input replaces it.
+	var replaced: ShaderGraphEdge = null
+	for e in _document.get_edges_to(tn):
+		if (e as ShaderGraphEdge).to_port_id == to_port_id:
+			replaced = e
+	if replaced != null:
+		if replaced.from_node_id == fn and replaced.from_port_id == from_port_id:
+			return
+		_cmd_remove_edge(replaced.from_node_id, replaced.from_port_id, tn, to_port_id)
+	var edge_id := _document.add_edge(fn, from_port_id, tn, to_port_id)
 	if edge_id.is_empty():
 		return
 	connect_node(from_node, from_port, to_node, to_port)
 	graph_changed.emit()
 	if _undo_redo != null:
-		var fn := String(from_node)
-		var tn := String(to_node)
 		_undo_redo.create_action("Connect Nodes")
+		if replaced != null:
+			_undo_redo.add_do_method(self, "_cmd_remove_edge",
+					replaced.from_node_id, replaced.from_port_id, tn, to_port_id)
 		_undo_redo.add_do_method(self, "_cmd_add_edge", fn, from_port_id, tn, to_port_id)
 		_undo_redo.add_undo_method(self, "_cmd_remove_edge", fn, from_port_id, tn, to_port_id)
+		if replaced != null:
+			_undo_redo.add_undo_method(self, "_cmd_add_edge",
+					replaced.from_node_id, replaced.from_port_id, tn, to_port_id)
 		_undo_redo.commit_action(false)
 
 

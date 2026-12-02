@@ -84,11 +84,13 @@ func _collect_suites() -> Dictionary:
 		"res://test/unit/test_stylized_examples.gd",
 		"res://test/unit/test_showcase.gd",
 		"res://test/unit/test_subgraph_contracts.gd",
+		"res://test/unit/test_graph_wiring.gd",
 		"res://test/unit/test_shader_graph_path_utils.gd",
 		"res://test/integration/test_shader_editor_panel_integration.gd",
 		"res://test/integration/test_graph_canvas_integration.gd",
 		"res://test/integration/test_shader_preview_integration.gd",
 		"res://test/integration/test_godot_shader_parser.gd",
+		"res://test/integration/test_graph_combinations.gd",
 	]
 
 	var suites: Array = []

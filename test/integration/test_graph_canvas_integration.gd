@@ -276,3 +276,32 @@ func test_loading_a_graph_keeps_inline_port_values() -> void:
 	_canvas.load_document(doc)
 	assert_eq(str(doc.get_node(ss).get_property("edge0")), "0.05", "saved inline value survives load")
 	assert_eq(str(doc.get_node(ss).get_property("edge1")), "1.0", "missing values are still seeded")
+
+
+func test_connecting_to_a_used_input_replaces_the_wire_and_undoes() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("canvas_item")
+	var a := doc.add_node("input/time", Vector2.ZERO)
+	var b := doc.add_node("input/time", Vector2(0, 100))
+	var sin_id := doc.add_node("trig/sin", Vector2(200, 0))
+	var in_port: String = (Engine.get_singleton("NodeRegistry") as NodeRegistry) \
+			.get_definition("trig/sin").inputs[0]["id"]
+	var manager := EditorInterface.get_editor_undo_redo()
+	_canvas.setup_undo_redo(manager)
+	_canvas.load_document(doc)
+
+	_canvas.emit_signal("connection_request", StringName(a), 0, StringName(sin_id), 0)
+	_canvas.emit_signal("connection_request", StringName(b), 0, StringName(sin_id), 0)
+	var into := doc.get_edges_to(sin_id)
+	assert_eq(into.size(), 1, "the input keeps a single wire")
+	assert_eq((into[0] as ShaderGraphEdge).from_node_id, b, "the new wire replaced the old one")
+	assert_eq(_canvas.get_connection_list().size(), 1, "the canvas shows one wire")
+
+	var ur := manager.get_history_undo_redo(manager.get_object_history_id(_canvas))
+	ur.undo()
+	into = doc.get_edges_to(sin_id)
+	assert_eq(into.size(), 1)
+	assert_eq((into[0] as ShaderGraphEdge).from_node_id, a, "undo restores the previous wire")
+	assert_eq((into[0] as ShaderGraphEdge).to_port_id, in_port)
+	ur.redo()
+	assert_eq((doc.get_edges_to(sin_id)[0] as ShaderGraphEdge).from_node_id, b, "redo replaces it again")

@@ -295,3 +295,23 @@ func test_incompatible_vec3_to_float() -> void:
 
 func test_incompatible_vec2_to_vec3() -> void:
 	assert_false(TypeSystem.are_compatible(T.VEC2, T.VEC3))
+
+
+# ---- matrices and integers ----
+
+func test_matrix_never_truncates_to_a_vector() -> void:
+	for m in [T.MAT3, T.MAT4]:
+		for v in [T.VEC2, T.VEC3, T.VEC4, T.FLOAT]:
+			assert_eq(TypeSystem.get_cast_type(m, v), C.INCOMPATIBLE, "mat %d -> %d" % [m, v])
+
+
+func test_matrices_resize_both_ways() -> void:
+	assert_eq(TypeSystem.get_cast_type(T.MAT4, T.MAT3), C.IMPLICIT_MAT_RESIZE)
+	assert_eq(TypeSystem.get_cast_type(T.MAT3, T.MAT4), C.IMPLICIT_MAT_RESIZE)
+
+
+func test_int_converts_to_float_and_vectors_only() -> void:
+	for t in [T.FLOAT, T.VEC2, T.VEC3, T.VEC4]:
+		assert_eq(TypeSystem.get_cast_type(T.INT, t), C.IMPLICIT_INT_TO_FLOAT)
+	assert_eq(TypeSystem.get_cast_type(T.INT, T.MAT4), C.INCOMPATIBLE)
+	assert_eq(TypeSystem.get_cast_type(T.FLOAT, T.INT), C.INCOMPATIBLE, "no silent float → int")

@@ -7,6 +7,8 @@ const SubgraphContract = preload("res://addons/ss_godot_shader_studio/core/graph
 
 
 func validate(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionary:
+	# Reroutes are wiring only: check the edges they stand for (source → consumer).
+	doc = doc.without_reroutes()
 	var issues: Array = []
 	_pass_structural(doc, registry, issues)
 	if _has_errors(issues):
@@ -17,12 +19,33 @@ func validate(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionary:
 	_pass_typing(doc, registry, issues)
 	if _has_errors(issues):
 		return {"success": false, "issues": issues}
-	_pass_stage(doc, registry, issues)
 	_pass_cycles(doc, issues)
+	# Stage placement, wiring inside subgraphs and texture inputs are checked on the
+	# graph the compiler really builds, with subgraphs inlined. Issues found on an
+	# inlined node are reported on the Subgraph node that holds it.
+	var flat := SubgraphFlattener.flatten(doc) if SubgraphFlattener.has_subgraphs(doc) else doc
+	var flat_issues: Array = []
+	if flat != doc:
+		_pass_typing(flat, registry, flat_issues)
+	_pass_stage(flat, registry, flat_issues)
+	_pass_required_samplers(flat, registry, flat_issues)
+	_merge_flat_issues(issues, flat_issues)
 	_pass_outputs(doc, registry, issues)
-	_pass_required_samplers(doc, registry, issues)
 	_pass_render_modes(doc, issues)
 	return {"success": not _has_errors(issues), "issues": issues}
+
+
+func _merge_flat_issues(issues: Array, flat_issues: Array) -> void:
+	for issue in flat_issues:
+		var node_id: String = issue["node_id"]
+		var outer := SubgraphFlattener.outer_node_id(node_id)
+		if outer != node_id:
+			issue = issue.duplicate()
+			issue["node_id"] = outer
+			issue["port_id"] = ""
+			issue["message"] = "Inside subgraph: " + str(issue["message"])
+		if not issues.has(issue):
+			issues.append(issue)
 
 
 func _has_errors(issues: Array) -> bool:
@@ -212,10 +235,6 @@ func _pass_typing(doc: ShaderGraphDocument, registry: NodeRegistry, issues: Arra
 		var from_node := doc.get_node(edge.from_node_id)
 		var to_node   := doc.get_node(edge.to_node_id)
 		if from_node == null or to_node == null:
-			continue
-		# Reroute nodes are type-transparent pass-throughs; skip type checks at their ports.
-		if from_node.definition_id == "utility/reroute" \
-				or to_node.definition_id == "utility/reroute":
 			continue
 		var from_ports := _effective_outputs(doc, from_node, registry)
 		var to_ports := _effective_inputs(doc, to_node, registry)
