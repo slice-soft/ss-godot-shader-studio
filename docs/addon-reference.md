@@ -223,6 +223,13 @@ Listado completo por categoria:
 | Utility | `utility/reroute`, `utility/custom_function`, `utility/subgraph` |
 | Subgraph | `subgraph/input`, `subgraph/output` |
 | Effects | `effects/fresnel`, `effects/normal_blend`, `effects/toon_ramp`, `effects/value_noise`, `effects/triplanar`, `effects/dither`, `effects/dissolve` |
+| Noise | `noise/gradient`, `noise/fbm`, `noise/gradient_3d`, `noise/fbm_3d`, `noise/voronoi` |
+| Samplers | `sampler/screen`, `sampler/depth`, `sampler/normal_roughness`, `sampler/canvas_texture`, `screen/linear_depth` |
+| Filters | `filter/blur`, `filter/kuwahara` |
+| Edge Detection | `edge/sobel`, `edge/depth`, `edge/normal`, `edge/sprite_outline` |
+| Stylized | `stylize/uv_wobble`, `stylize/paper_grain`, `stylize/pigment_density`, `stylize/watercolor`, `outline/hull_offset`, `postprocess/fullscreen_quad`, `output/clip_position` |
+
+Ver [Stylized / NPR nodes](stylized/npr-nodes.md).
 
 ## 4. Estructura de carpetas y organizacion del proyecto
 
