@@ -427,6 +427,23 @@ Piensa el addon como cuatro niveles:
 - El sistema vigila cambios de los subgrafos referenciados, refresca puertos y elimina edges que ya no correspondan al contrato vigente. Confirmado.
 - Compatibilidad legacy: si un subgrafo antiguo quedo guardado con extension `.gshadergraph`, el loader intenta resolverlo y seguir compilando, aunque el flujo normal de guardado ya fuerza `.gssubgraph`. Confirmado.
 
+### 6.8.1 Presets
+
+Efectos listos incluidos en el addon (`addons/ss_godot_shader_studio/presets/*.gssubgraph`, generados por `tools/generate_presets.gd`). Aparecen en la busqueda de nodos bajo **Presets** (solo en los dominios donde funcionan) y se insertan como un nodo Subgraph con entradas con nombre. Cada entrada tiene `default_value`, asi que el preset funciona apenas se suelta; un valor escrito en el nodo o un cable lo reemplazan.
+
+| Preset | Dominios | Entradas (default) | Salidas |
+| --- | --- | --- | --- |
+| Water Ripples | spatial, canvas_item, fullscreen | uv (`UV`), time (`TIME`), scale, speed, shallow, deep | color, foam |
+| Flame | spatial, canvas_item, fullscreen | uv, time, speed, hot, cool | color, alpha |
+| Dissolve Edge | spatial, canvas_item, fullscreen | uv, amount, edge_width, edge_color, scale | alpha, emission |
+| Hologram | spatial, canvas_item, fullscreen | uv, time, color, lines, speed | color, alpha |
+| Fresnel Rim | spatial | normal (`NORMAL`), view (`VIEW`), power, color | emission, rim |
+| Toon Light | spatial | normal (`NORMAL`), light_dir (espacio de vista), steps, lit, shadow | color, light |
+
+![Presets](img/presets.jpg)
+
+Un `subgraph/input` acepta `default_value` (literal GLSL o builtin como `UV`/`TIME`): se usa cuando el nodo Subgraph no tiene cable ni valor escrito en esa entrada.
+
 ### 6.9 Editor-time vs runtime
 
 - Editor-time: authoring, serializacion, preview, validacion y compilacion.

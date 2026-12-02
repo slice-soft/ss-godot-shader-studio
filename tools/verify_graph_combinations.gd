@@ -11,6 +11,8 @@
 ##           and light (varyings), per domain.
 ##   custom  Custom Function with every input and output type, fed and consumed
 ##           by real nodes.
+##   presets every preset of the library, dropped unwired into each domain it is
+##           offered in, every output consumed.
 ##   shadow  a parameter named after every identifier a node's helper functions
 ##           declare (Godot rejects any name clash with a uniform).
 ##   subgraphs  subgraphs (with inner reroutes, nesting and helper nodes) consumed
@@ -94,6 +96,8 @@ func _initialize() -> void:
 		_sweep_shadowing()
 	if only.is_empty() or only == "custom":
 		_sweep_custom_function()
+	if only.is_empty() or only == "presets":
+		_sweep_presets()
 	if only.is_empty() or only == "fuzz":
 		_write_subgraphs()
 		var count := int(OS.get_environment("SGS_FUZZ")) if OS.get_environment("SGS_FUZZ").is_valid_int() else 400
@@ -359,6 +363,33 @@ func _sweep_custom_function() -> void:
 					_submit(what, result["shader_code"])
 				else:
 					_bug("custom-rejected", what, _codes(result))
+# Sweep: preset library
+# ---------------------------------------------------------------------------
+
+func _sweep_presets() -> void:
+	var presets := PresetLibrary.list(true)
+	if presets.is_empty():
+		_bug("no-presets", "PresetLibrary found nothing in %s" % PresetLibrary.PRESET_DIR)
+	for p in presets:
+		for domain in _DOMAINS:
+			if (int(p["domains"]) & int(_DOMAIN_FLAGS[domain])) == 0:
+				continue
+			var doc := _new_doc(domain)
+			var sg := doc.add_node("utility/subgraph", Vector2(300, 0))
+			doc.get_node(sg).set_property("subgraph_path", p["path"])
+			var contract := SubgraphContract.load_contract_from_path(p["path"])
+			var y := 0
+			for port in contract.get("outputs", []):
+				var sink := _pass_through(int(port["type"]))
+				var k := doc.add_node(sink, Vector2(600, y * 100))
+				doc.add_edge(sg, port["id"], k, _registry.get_definition(sink).inputs[0]["id"])
+				y += 1
+			var what := "preset %s [%s]" % [p["name"], domain]
+			var result := ShaderGraphCompiler.new().compile_gd(doc)
+			if result["success"]:
+				_submit(what, result["shader_code"])
+			else:
+				_bug("preset-rejected", what, _codes(result))
 
 
 # ---------------------------------------------------------------------------

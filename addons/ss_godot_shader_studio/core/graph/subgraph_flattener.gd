@@ -8,7 +8,8 @@
 ## Each value port of the subgraph becomes a hidden typed "port" node
 ## (subgraph/port_<type>): the parent's wire feeds it, so the value is first cast to
 ## the type the subgraph declares, exactly as the contract says, and an unconnected
-## input falls back to the inline value set on the Subgraph node, or zero.
+## input falls back to the inline value set on the Subgraph node, then to the
+## input's default_value, then zero.
 ## Texture ports cannot be stored in a local variable, so they are rewired straight
 ## through instead.
 class_name SubgraphFlattener
@@ -169,7 +170,11 @@ static func _inline(sg: ShaderGraphNodeInstance, depth: int, stack: Array,
 				var type_name := SubgraphContract.normalize_type_name(SubgraphContract.input_port_type_name(node))
 				if _PORT_TYPES.has(type_name):
 					var port := _port_node(prefix + node.id, type_name, node.position, sg, pinned)
+					# Unwired: the value typed on the Subgraph node, else the input's own
+					# default_value (a literal or a built-in such as UV or TIME).
 					var inline_value = sg.get_property(cid)
+					if inline_value == null or str(inline_value) == "":
+						inline_value = node.get_property("default_value")
 					if inline_value != null and str(inline_value) != "":
 						port.set_property("in", inline_value)
 					nodes.append(port)
