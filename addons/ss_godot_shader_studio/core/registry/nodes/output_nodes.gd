@@ -28,9 +28,12 @@ static func _register_output(r: NodeRegistry) -> void:
 		_p("normal_map", "Normal Map", T.VEC3,  null, true),
 		_p("alpha",      "Alpha",      T.FLOAT, 1.0,  true),
 		_p("ao",         "AO",         T.FLOAT, 1.0,  true),
+		# Opaque cut-out (dissolve, foliage): keeps the depth pre-pass and shadows,
+		# unlike plain ALPHA which moves the material to the transparent pipeline.
+		_p("alpha_scissor", "Alpha Scissor", T.FLOAT, 0.5, true),
 	]
 	spatial.outputs           = []
-	spatial.compiler_template = "ALBEDO = {albedo};\nROUGHNESS = {roughness};\nMETALLIC = {metallic};\nEMISSION = {emission};\nNORMAL_MAP = {normal_map};\nALPHA = {alpha};\nAO = {ao};"
+	spatial.compiler_template = "ALBEDO = {albedo};\nROUGHNESS = {roughness};\nMETALLIC = {metallic};\nEMISSION = {emission};\nNORMAL_MAP = {normal_map};\nALPHA = {alpha};\nAO = {ao};\nALPHA_SCISSOR_THRESHOLD = {alpha_scissor};"
 	spatial.stage_support     = S.STAGE_FRAGMENT
 	spatial.domain_support    = S.DOMAIN_SPATIAL
 	r.register_definition(spatial)

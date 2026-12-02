@@ -2,7 +2,8 @@
 ##   SCENE=res://demo/stylized/watercolor_3d.tscn OUT=docs/stylized/img/watercolor_3d.png \
 ##     godot --path . --script tools/capture_scene.gd
 ## Optional: HIDE=NodePath,NodePath hides nodes (e.g. the post-process) for before/after
-## shots; FRAMES (default 30) is how long to let the scene settle.
+## shots; FRAMES (default 30) is how long to let the scene settle; SET=prop=value;...
+## sets properties on the scene root (value parsed with str_to_var, e.g. post_mode=1).
 extends SceneTree
 
 
@@ -15,6 +16,9 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var inst := scene.instantiate()
+	for pair in OS.get_environment("SET").split(";", false):
+		var kv := pair.split("=", true, 1)
+		inst.set(kv[0], str_to_var(kv[1]))
 	root.add_child(inst)
 	for p in OS.get_environment("HIDE").split(",", false):
 		var n := inst.get_node_or_null(NodePath(p))

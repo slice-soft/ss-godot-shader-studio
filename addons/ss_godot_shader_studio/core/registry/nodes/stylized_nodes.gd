@@ -254,6 +254,22 @@ const H_PIGMENT := \
 # Registration
 # ---------------------------------------------------------------------------
 
+const H_BAYER := \
+"""float _sgs_bayer2(vec2 a) {
+	a = floor(a);
+	return fract(a.x * 0.5 + a.y * a.y * 0.75);
+}
+float _sgs_bayer4(vec2 a) {
+	return _sgs_bayer2(a * 0.5) * 0.25 + _sgs_bayer2(a);
+}"""
+
+const H_PALETTE4 := \
+"""vec3 _sgs_palette4(float v, vec3 c0, vec3 c1, vec3 c2, vec3 c3) {
+	float i = floor(clamp(v, 0.0, 1.0) * 3.0 + 0.5);
+	return i < 0.5 ? c0 : (i < 1.5 ? c1 : (i < 2.5 ? c2 : c3));
+}"""
+
+
 static func register(r: NodeRegistry) -> void:
 	_register_noise(r)
 	_register_samplers(r)
@@ -261,6 +277,7 @@ static func register(r: NodeRegistry) -> void:
 	_register_edges(r)
 	_register_watercolor(r)
 	_register_outline_3d(r)
+	_register_retro(r)
 
 
 static func _def(id: String, name: String, cat: String,
@@ -483,3 +500,39 @@ static func _register_outline_3d(r: NodeRegistry) -> void:
 		[_p("position","Position",T.VEC4,null,true)], [],
 		"POSITION = {position};",
 		S.STAGE_VERTEX, S.DOMAIN_SPATIAL))
+
+
+## Retro / low-res building blocks: pixel grids, ordered dithering, fixed palettes.
+static func _register_retro(r: NodeRegistry) -> void:
+	var T := SGSTypes.ShaderType
+	var S := SGSTypes
+
+	r.register_definition(_def("uv/pixelate", "Pixelate", "UV",
+		["pixelate","low res","pixel grid","retro","game boy","snap uv","mosaic"],
+		[_p("uv","UV",T.VEC2), _p("width","Width (px)",T.FLOAT,160.0), _p("height","Height (px)",T.FLOAT,144.0)],
+		[_p("uv_out","Pixel UV",T.VEC2), _p("pixel","Pixel Coord",T.VEC2), _p("cell","Cell UV",T.VEC2)],
+		"vec2 _sgs_px_res_{uv_out} = max(vec2({width}, {height}), vec2(1.0));\nvec2 _sgs_px_{uv_out} = {uv} * _sgs_px_res_{uv_out};\nvec2 {pixel} = floor(_sgs_px_{uv_out});\nvec2 {cell} = fract(_sgs_px_{uv_out});\nvec2 {uv_out} = ({pixel} + 0.5) / _sgs_px_res_{uv_out};",
+		S.STAGE_ANY, S.DOMAIN_ALL))
+
+	r.register_definition(_def("effects/bayer_dither", "Bayer Dither", "Effects",
+		["bayer","ordered dither","dither","retro","game boy","pixel art","banding"],
+		[_p("pixel","Pixel Coord",T.VEC2), _p("value","Value",T.FLOAT,0.5), _p("spread","Spread",T.FLOAT,0.33)],
+		[_p("result","Result",T.FLOAT)],
+		"float {result} = {value} + (_sgs_bayer4({pixel}) - 0.5) * {spread};",
+		S.STAGE_ANY, S.DOMAIN_ALL, [H_BAYER]))
+
+	r.register_definition(_def("image/palette_4", "Palette (4 colours)", "Image Effects",
+		["palette","4 colors","game boy","retro","quantize","color ramp","gradient map"],
+		[_p("value","Value",T.FLOAT,0.5),
+			_p("c0","Darkest",T.COLOR), _p("c1","Dark",T.COLOR),
+			_p("c2","Light",T.COLOR), _p("c3","Lightest",T.COLOR)],
+		[_p("rgb","RGB",T.VEC3)],
+		"vec3 {rgb} = _sgs_palette4({value}, vec4({c0}).rgb, vec4({c1}).rgb, vec4({c2}).rgb, vec4({c3}).rgb);",
+		S.STAGE_ANY, S.DOMAIN_ALL, [H_PALETTE4]))
+
+	r.register_definition(_def("effects/pixel_grid", "Pixel Grid", "Effects",
+		["lcd","pixel grid","screen door","scanlines","grid","retro"],
+		[_p("cell","Cell UV",T.VEC2), _p("width","Line Width",T.FLOAT,0.12)],
+		[_p("mask","Grid Mask",T.FLOAT)],
+		"vec2 _sgs_pg_{mask} = step(vec2(1.0 - {width}), {cell});\nfloat {mask} = max(_sgs_pg_{mask}.x, _sgs_pg_{mask}.y);",
+		S.STAGE_ANY, S.DOMAIN_ALL))

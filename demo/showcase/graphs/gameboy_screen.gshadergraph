@@ -1,0 +1,585 @@
+{
+	"format_version": 1,
+	"uuid": "",
+	"name": "Game Boy Screen",
+	"shader_domain": "fullscreen",
+	"stage_config": {
+		"has_vertex": true,
+		"has_fragment": true,
+		"has_light": false
+	},
+	"nodes": [
+		{
+			"id": "node_1",
+			"definition_id": "parameter/float",
+			"title": "Pixels X",
+			"position": {
+				"x": 40.0,
+				"y": 40.0
+			},
+			"properties": {
+				"param_name": "pixel_width",
+				"default_value": "160.0",
+				"param_min": "16.0",
+				"param_max": "640.0",
+				"param_step": "0.01"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_2",
+			"definition_id": "parameter/float",
+			"title": "Pixels Y",
+			"position": {
+				"x": 40.0,
+				"y": 280.0
+			},
+			"properties": {
+				"param_name": "pixel_height",
+				"default_value": "144.0",
+				"param_min": "16.0",
+				"param_max": "480.0",
+				"param_step": "0.01"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_3",
+			"definition_id": "parameter/float",
+			"title": "Downsample Blur (LOD)",
+			"position": {
+				"x": 40.0,
+				"y": 520.0
+			},
+			"properties": {
+				"param_name": "softness_lod",
+				"default_value": "2.0",
+				"param_min": "0.0",
+				"param_max": "6.0",
+				"param_step": "0.01"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_4",
+			"definition_id": "parameter/float",
+			"title": "Brightness",
+			"position": {
+				"x": 40.0,
+				"y": 760.0
+			},
+			"properties": {
+				"param_name": "brightness",
+				"default_value": "1.0",
+				"param_min": "0.0",
+				"param_max": "2.0",
+				"param_step": "0.001"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_5",
+			"definition_id": "parameter/float",
+			"title": "Contrast",
+			"position": {
+				"x": 40.0,
+				"y": 1000.0
+			},
+			"properties": {
+				"param_name": "contrast",
+				"default_value": "1.6",
+				"param_min": "0.0",
+				"param_max": "4.0",
+				"param_step": "0.01"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_6",
+			"definition_id": "parameter/float",
+			"title": "Dither",
+			"position": {
+				"x": 40.0,
+				"y": 1240.0
+			},
+			"properties": {
+				"param_name": "dither_spread",
+				"default_value": "0.25",
+				"param_min": "0.0",
+				"param_max": "1.0",
+				"param_step": "0.001"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_7",
+			"definition_id": "parameter/float",
+			"title": "LCD Grid",
+			"position": {
+				"x": 40.0,
+				"y": 1480.0
+			},
+			"properties": {
+				"param_name": "grid_strength",
+				"default_value": "0.2",
+				"param_min": "0.0",
+				"param_max": "1.0",
+				"param_step": "0.001"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_8",
+			"definition_id": "parameter/color",
+			"title": "Darkest",
+			"position": {
+				"x": 40.0,
+				"y": 1720.0
+			},
+			"properties": {
+				"param_name": "darkest",
+				"default_value": "vec4(0.03, 0.09, 0.13, 1.0)"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_9",
+			"definition_id": "parameter/color",
+			"title": "Dark",
+			"position": {
+				"x": 40.0,
+				"y": 1870.0
+			},
+			"properties": {
+				"param_name": "dark",
+				"default_value": "vec4(0.2, 0.41, 0.34, 1.0)"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_10",
+			"definition_id": "parameter/color",
+			"title": "Light",
+			"position": {
+				"x": 40.0,
+				"y": 2020.0
+			},
+			"properties": {
+				"param_name": "light",
+				"default_value": "vec4(0.53, 0.75, 0.44, 1.0)"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_11",
+			"definition_id": "parameter/color",
+			"title": "Lightest",
+			"position": {
+				"x": 40.0,
+				"y": 2170.0
+			},
+			"properties": {
+				"param_name": "lightest",
+				"default_value": "vec4(0.88, 0.97, 0.82, 1.0)"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_12",
+			"definition_id": "input/screen_uv",
+			"title": "Screen UV",
+			"position": {
+				"x": 440.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_13",
+			"definition_id": "sampler/screen",
+			"title": "Screen Sampler",
+			"position": {
+				"x": 440.0,
+				"y": 162.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_14",
+			"definition_id": "uv/pixelate",
+			"title": "Pixelate",
+			"position": {
+				"x": 740.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_15",
+			"definition_id": "texture/sample_lod",
+			"title": "Sample Texture LOD",
+			"position": {
+				"x": 1040.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_16",
+			"definition_id": "image/simple_contrast",
+			"title": "Simple Contrast",
+			"position": {
+				"x": 1340.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_17",
+			"definition_id": "image/grayscale",
+			"title": "Luminance",
+			"position": {
+				"x": 1340.0,
+				"y": 194.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_18",
+			"definition_id": "math/multiply",
+			"title": "× Brightness",
+			"position": {
+				"x": 1340.0,
+				"y": 316.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_19",
+			"definition_id": "effects/bayer_dither",
+			"title": "Bayer Dither",
+			"position": {
+				"x": 1640.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_20",
+			"definition_id": "image/palette_4",
+			"title": "Palette (4 colours)",
+			"position": {
+				"x": 1940.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_21",
+			"definition_id": "effects/pixel_grid",
+			"title": "Pixel Grid",
+			"position": {
+				"x": 1040.0,
+				"y": 322.0
+			},
+			"properties": {
+				"width": "0.12"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_22",
+			"definition_id": "math/multiply",
+			"title": "Grid × Strength",
+			"position": {
+				"x": 1640.0,
+				"y": 226.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_23",
+			"definition_id": "math/one_minus",
+			"title": "Grid Shade",
+			"position": {
+				"x": 1940.0,
+				"y": 290.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_24",
+			"definition_id": "vector/scale",
+			"title": "Palette × Grid",
+			"position": {
+				"x": 2240.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_25",
+			"definition_id": "output/fullscreen",
+			"title": "Fullscreen Output",
+			"position": {
+				"x": 2540.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		}
+	],
+	"edges": [
+		{
+			"id": "edge_1",
+			"from_node_id": "node_12",
+			"from_port_id": "uv",
+			"to_node_id": "node_14",
+			"to_port_id": "uv"
+		},
+		{
+			"id": "edge_2",
+			"from_node_id": "node_1",
+			"from_port_id": "value",
+			"to_node_id": "node_14",
+			"to_port_id": "width"
+		},
+		{
+			"id": "edge_3",
+			"from_node_id": "node_2",
+			"from_port_id": "value",
+			"to_node_id": "node_14",
+			"to_port_id": "height"
+		},
+		{
+			"id": "edge_4",
+			"from_node_id": "node_13",
+			"from_port_id": "tex",
+			"to_node_id": "node_15",
+			"to_port_id": "tex"
+		},
+		{
+			"id": "edge_5",
+			"from_node_id": "node_14",
+			"from_port_id": "uv_out",
+			"to_node_id": "node_15",
+			"to_port_id": "uv"
+		},
+		{
+			"id": "edge_6",
+			"from_node_id": "node_3",
+			"from_port_id": "value",
+			"to_node_id": "node_15",
+			"to_port_id": "lod"
+		},
+		{
+			"id": "edge_7",
+			"from_node_id": "node_15",
+			"from_port_id": "rgb",
+			"to_node_id": "node_16",
+			"to_port_id": "color"
+		},
+		{
+			"id": "edge_8",
+			"from_node_id": "node_5",
+			"from_port_id": "value",
+			"to_node_id": "node_16",
+			"to_port_id": "contrast"
+		},
+		{
+			"id": "edge_9",
+			"from_node_id": "node_16",
+			"from_port_id": "result",
+			"to_node_id": "node_17",
+			"to_port_id": "color"
+		},
+		{
+			"id": "edge_10",
+			"from_node_id": "node_17",
+			"from_port_id": "result",
+			"to_node_id": "node_18",
+			"to_port_id": "a"
+		},
+		{
+			"id": "edge_11",
+			"from_node_id": "node_4",
+			"from_port_id": "value",
+			"to_node_id": "node_18",
+			"to_port_id": "b"
+		},
+		{
+			"id": "edge_12",
+			"from_node_id": "node_14",
+			"from_port_id": "pixel",
+			"to_node_id": "node_19",
+			"to_port_id": "pixel"
+		},
+		{
+			"id": "edge_13",
+			"from_node_id": "node_18",
+			"from_port_id": "result",
+			"to_node_id": "node_19",
+			"to_port_id": "value"
+		},
+		{
+			"id": "edge_14",
+			"from_node_id": "node_6",
+			"from_port_id": "value",
+			"to_node_id": "node_19",
+			"to_port_id": "spread"
+		},
+		{
+			"id": "edge_15",
+			"from_node_id": "node_19",
+			"from_port_id": "result",
+			"to_node_id": "node_20",
+			"to_port_id": "value"
+		},
+		{
+			"id": "edge_16",
+			"from_node_id": "node_8",
+			"from_port_id": "value",
+			"to_node_id": "node_20",
+			"to_port_id": "c0"
+		},
+		{
+			"id": "edge_17",
+			"from_node_id": "node_9",
+			"from_port_id": "value",
+			"to_node_id": "node_20",
+			"to_port_id": "c1"
+		},
+		{
+			"id": "edge_18",
+			"from_node_id": "node_10",
+			"from_port_id": "value",
+			"to_node_id": "node_20",
+			"to_port_id": "c2"
+		},
+		{
+			"id": "edge_19",
+			"from_node_id": "node_11",
+			"from_port_id": "value",
+			"to_node_id": "node_20",
+			"to_port_id": "c3"
+		},
+		{
+			"id": "edge_20",
+			"from_node_id": "node_14",
+			"from_port_id": "cell",
+			"to_node_id": "node_21",
+			"to_port_id": "cell"
+		},
+		{
+			"id": "edge_21",
+			"from_node_id": "node_21",
+			"from_port_id": "mask",
+			"to_node_id": "node_22",
+			"to_port_id": "a"
+		},
+		{
+			"id": "edge_22",
+			"from_node_id": "node_7",
+			"from_port_id": "value",
+			"to_node_id": "node_22",
+			"to_port_id": "b"
+		},
+		{
+			"id": "edge_23",
+			"from_node_id": "node_22",
+			"from_port_id": "result",
+			"to_node_id": "node_23",
+			"to_port_id": "x"
+		},
+		{
+			"id": "edge_24",
+			"from_node_id": "node_20",
+			"from_port_id": "rgb",
+			"to_node_id": "node_24",
+			"to_port_id": "v"
+		},
+		{
+			"id": "edge_25",
+			"from_node_id": "node_23",
+			"from_port_id": "result",
+			"to_node_id": "node_24",
+			"to_port_id": "s"
+		},
+		{
+			"id": "edge_26",
+			"from_node_id": "node_24",
+			"from_port_id": "result",
+			"to_node_id": "node_25",
+			"to_port_id": "color"
+		}
+	],
+	"frames": [],
+	"parameters": [],
+	"subgraph_refs": [],
+	"editor_state": {
+		"generated_shader_dir": "res://demo/showcase/shaders"
+	}
+}

@@ -224,7 +224,7 @@ static func _register_camera_screen(r: NodeRegistry) -> void:
 		["depth fade","camera fade","soft intersection","proximity fade"],
 		[_p("length","Length",T.FLOAT,1.0), _p("offset","Offset",T.FLOAT,0.0)],
 		[_p("result","Result",T.FLOAT)],
-		"float _df_raw_{result} = texture(_sgs_depth_fade_tex, SCREEN_UV).r;\nfloat _df_eye_{result} = PROJECTION_MATRIX[3][2] / (_df_raw_{result} + PROJECTION_MATRIX[2][2]);\nfloat _df_surf_{result} = -VERTEX.z;\nfloat {result} = clamp((_df_surf_{result} - {offset}) / max({length}, 0.001), 0.0, 1.0);",
+		"float _df_raw_{result} = texture(_sgs_depth_fade_tex, SCREEN_UV).r;\nvec4 _df_view_{result} = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, _df_raw_{result}, 1.0);\nfloat _df_scene_{result} = -_df_view_{result}.z / _df_view_{result}.w;\nfloat _df_surf_{result} = -VERTEX.z;\nfloat {result} = clamp((_df_scene_{result} - _df_surf_{result} - {offset}) / max({length}, 0.001), 0.0, 1.0);",
 		S.STAGE_FRAGMENT, S.DOMAIN_SPATIAL,
 		[], depth_fade_uni))
 
