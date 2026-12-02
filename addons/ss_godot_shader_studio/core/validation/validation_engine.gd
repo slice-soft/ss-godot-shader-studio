@@ -20,6 +20,7 @@ func validate(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionary:
 	_pass_stage(doc, registry, issues)
 	_pass_cycles(doc, issues)
 	_pass_outputs(doc, registry, issues)
+	_pass_render_modes(doc, issues)
 	return {"success": not _has_errors(issues), "issues": issues}
 
 
@@ -288,6 +289,13 @@ func _pass_stage(doc: ShaderGraphDocument, registry: NodeRegistry, issues: Array
 		elif from_rank < to_rank and not _supports_stage_varyings(domain):
 			issues.append(_issue(2, to_node.id, edge.to_port_id,
 				"Domain '%s' does not support automatic %s-to-%s varying transfer." % [domain, from_stage, to_stage], "E015"))
+
+
+# ---- Pass: Render modes ----
+
+func _pass_render_modes(doc: ShaderGraphDocument, issues: Array) -> void:
+	for issue in SGSRenderModes.validate(doc.get_shader_domain(), doc.get_render_modes()):
+		issues.append(_issue(issue["severity"], "", "", issue["message"], issue["code"]))
 
 
 # ---- Pass 4: Cycle detection (DFS) ----
