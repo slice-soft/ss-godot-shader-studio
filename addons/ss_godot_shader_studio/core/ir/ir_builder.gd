@@ -261,7 +261,8 @@ static func build(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionar
 			if input_lookup.has(to_key):
 				ir_node["resolved_inputs"][pid] = _coerce_value_to_type(input_lookup[to_key], port["type"])
 			else:
-				ir_node["resolved_inputs"][pid] = _resolve_default(node, port)
+				ir_node["resolved_inputs"][pid] = _resolve_default(node, port,
+						doc.get_shader_domain(), String(node_stage_map.get(node_id, "fragment")))
 				if port.get("optional", false) and not _has_inline_value(node, pid):
 					unset_optional.append(pid)
 
@@ -362,7 +363,11 @@ static func _topological_sort(doc: ShaderGraphDocument) -> Array:
 # Default value resolution
 # ---------------------------------------------------------------------------
 
-static func _resolve_default(node: ShaderGraphNodeInstance, port: Dictionary) -> Dictionary:
+## Value of an input nobody wired: the inline value typed on the node, else the
+## port's constant default, else the Godot built-in it stands for when this
+## domain/stage has it (see PortDefaults), else zero.
+static func _resolve_default(node: ShaderGraphNodeInstance, port: Dictionary,
+		domain: String, stage: String) -> Dictionary:
 	var port_type: int = port["type"]
 	var glsl_type := TypeSystem.type_to_glsl(port_type)
 
@@ -372,9 +377,13 @@ static func _resolve_default(node: ShaderGraphNodeInstance, port: Dictionary) ->
 
 	var dv = port.get("default", null)
 	if dv != null:
-		if dv is float or dv is int:
-			var fv := float(dv)
-			return {"var_name": "%.1f" % fv if fv == int(fv) else str(fv), "type": port_type}
+		var lit := PortDefaults.literal(dv, glsl_type)
+		if not lit.is_empty():
+			return {"var_name": lit, "type": port_type}
+
+	var builtin := PortDefaults.builtin_expression(port, domain, stage)
+	if not builtin.is_empty():
+		return {"var_name": builtin, "type": port_type}
 
 	var zero := "0.0"
 	match glsl_type:

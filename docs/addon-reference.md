@@ -124,6 +124,8 @@ No es un wrapper sobre `VisualShader`. Confirmado por `README.md` y por la imple
 | `IRBuilder` | clase estatica | `addons/ss_godot_shader_studio/core/ir/ir_builder.gd` | Construye IR ordenado y resuelve defaults/uniforms/helpers/subgraphs | Critico | Activo | `TypeSystem`, `GraphSerializer`, `NodeRegistry` |
 | `ShaderGraphCompiler` | clase | `addons/ss_godot_shader_studio/core/compiler/shader_graph_compiler.gd` | Orquesta validacion, IR y emision `.gdshader` | Critico | Activo | `ValidationEngine`, `IRBuilder`, `NodeRegistry` |
 | `GraphSerializer` | clase | `addons/ss_godot_shader_studio/core/serializer/graph_serializer.gd` | Persistencia JSON `.gshadergraph`/`.gssubgraph` | Critico | Activo, version 1 sin migraciones | `ShaderGraphDocument` |
+| `SubgraphFlattener` | clase estatica | `addons/ss_godot_shader_studio/core/graph/subgraph_flattener.gd` | Expande subgrafos (y quita reroutes) en el grafo que validan y compilan `ValidationEngine` e `IRBuilder`; registra los nodos ocultos `subgraph/port_*` | Critico | Activo | `SubgraphContract`, `GraphSerializer` |
+| `PortDefaults` | clase estatica | `addons/ss_godot_shader_studio/core/registry/port_defaults.gd` | Defaults de inputs sin conectar: constantes vectoriales y builtins por dominio/stage | Alta | Activo | `IRBuilder` |
 
 ### 3.3 Componentes de editor e interfaz
 
@@ -172,6 +174,11 @@ No es un wrapper sobre `VisualShader`. Confirmado por `README.md` y por la imple
 | `test_graph_canvas_integration.gd` | integration tests | `test/integration/test_graph_canvas_integration.gd` | Puertos dinamicos, limpieza de edges y validacion visual | Media |
 | `test_shader_preview_integration.gd` | integration tests | `test/integration/test_shader_preview_integration.gd` | Preview 3D/2D y dominios no soportados | Media |
 | `smoke_test_phase_a.gd` | smoke test | `test/smoke_test_phase_a.gd` | Demo manual de compilacion | Baja |
+| `test_graph_wiring.gd` | unit tests | `test/unit/test_graph_wiring.gd` | Reroutes, casts implicitos, cruces de stage y subgrafos (anidados, en vertex/light, valores inline) | Alta |
+| `test_port_defaults.gd` | unit tests | `test/unit/test_port_defaults.gd` | Que compila un input sin conectar (valor inline, default, builtin, cero) | Alta |
+| `test_godot_shader_parser.gd` | integration tests | `test/integration/test_godot_shader_parser.gd` | Corre `tools/verify_node_catalog.gd`: cada nodo en cada dominio/stage + grafos del proyecto por el parser de Godot | Alta |
+| `test_graph_combinations.gd` | integration tests | `test/integration/test_graph_combinations.gd` | Corre `tools/verify_graph_combinations.gd`: cada input con cada tipo (directo y por reroute), cada cruce de stage, subgrafos y miles de grafos aleatorios | Alta |
+| `test_node_values.gd` | integration tests (GPU) | `test/integration/test_node_values.gd` | Corre `tools/verify_node_values.gd`: renderiza nodos con entradas conocidas y compara los valores; solo con `SGS_GPU=1` | Alta |
 
 Observaciones de cobertura:
 
@@ -179,7 +186,9 @@ Observaciones de cobertura:
 - Confirmado: ya hay tests headless para escenas de editor clave (`shader_editor_panel`, `graph_canvas`, `shader_preview`).
 - Confirmado: ya hay tests especificos para contratos dinamicos de subgraph, compatibilidad con paths legacy y normalizacion de nombres/rutas.
 - Requisito de ejecucion: la suite completa ahora corre en modo `--headless --editor` porque varias escenas usan clases exclusivas del editor.
-- Pendiente: siguen faltando tests de import plugins, del ciclo completo de `EditorPlugin`, de escenarios complejos de `custom_function` y de cruces reales vertex -> fragment.
+- Confirmado: `test_graph_combinations` exige que el compilador acepte exactamente las conexiones legales y que Godot acepte cada shader generado; un shader roto a proposito ("canario") prueba que el parser esta activo.
+- Confirmado: `SGS_GPU=1 godot --headless --editor --path . --script test/runner.gd` agrega la verificacion de valores en GPU (abre una ventana pequena; CI la omite).
+- Pendiente: siguen faltando tests de import plugins, del ciclo completo de `EditorPlugin` y de escenarios complejos de `custom_function`.
 
 ### 3.6 Inventario completo de definiciones de nodo de grafo
 
@@ -404,8 +413,8 @@ Piensa el addon como cuatro niveles:
 
 - Domains soportados por compilador: `spatial`, `canvas_item`, `fullscreen`, `particles`, `sky`, `fog`, `subgraph`. Confirmado.
 - Stage support declarado por nodos: flags en `SGSTypes`. Confirmado.
-- Limitacion critica: `domain_support` existe pero no se valida ni filtra en la UI ni en `ValidationEngine`. Confirmado.
-- Limitacion critica: el sistema no materializa varyings reales para conexiones vertex -> fragment, aunque la docs previa lo sugiera. Confirmado.
+- `domain_support` se valida (`E013`) y filtra la busqueda de nodos. Confirmado.
+- Un valor calculado en un stage y leido en uno posterior (vertex -> fragment -> light) viaja por un `varying` generado automaticamente en `spatial`, `canvas_item` y `fullscreen`. Confirmado.
 
 ### 6.7 Parametros
 
@@ -416,7 +425,9 @@ Piensa el addon como cuatro niveles:
 ### 6.8 Subgrafos
 
 - `.gssubgraph` usa el mismo serializer JSON con `shader_domain == "subgraph"`. Confirmado.
-- `utility/subgraph` expande inline un subgrafo cargado desde `subgraph_path`. Confirmado.
+- `utility/subgraph` se expande inline antes de validar y compilar (`SubgraphFlattener`): sus nodos internos pasan por la misma colocacion de stages, varyings, casts y validacion que el resto del grafo. Funciona anidado (hasta 8 niveles; una referencia circular se corta) y leido desde vertex o light. Confirmado.
+- Cada puerto del subgrafo se convierte primero al tipo que declara su contrato (un `vec4` en una entrada `vec2` llega como `.xy`). Una entrada sin conectar usa el valor escrito en el nodo Subgraph, o cero. Confirmado.
+- Un error dentro de un subgrafo se reporta sobre el nodo Subgraph del grafo padre, con el prefijo "Inside subgraph:". Confirmado.
 - El contrato visible de `utility/subgraph` ahora se deriva del archivo `.gssubgraph`: cantidad de entradas/salidas, nombres y tipos. Confirmado.
 - El sistema vigila cambios de los subgrafos referenciados, refresca puertos y elimina edges que ya no correspondan al contrato vigente. Confirmado.
 - Compatibilidad legacy: si un subgrafo antiguo quedo guardado con extension `.gshadergraph`, el loader intenta resolverlo y seguir compilando, aunque el flujo normal de guardado ya fuerza `.gssubgraph`. Confirmado.
@@ -454,10 +465,13 @@ Cada definicion comparte estas reglas base:
   - no crea controles de inspector tipados automaticamente
   - no valida dominio por si misma
   - no crea varyings
-- Restricciones comunes:
-  - los defaults son literales GLSL o `0.0/vecN(0.0)` resueltos por `IRBuilder`
-  - `stage_scope` de la instancia puede forzar `vertex`, pero no hay flujo real cross-stage seguro
-  - `preview_enabled` existe como campo, pero no hay preview por nodo implementado
+- Input sin conectar (`IRBuilder._resolve_default`, tabla en `core/registry/port_defaults.gd`), en este orden:
+  1. el valor escrito en el nodo
+  2. el default constante del puerto (incluye vectores: tiling `(1, 1)`, centro `(0.5, 0.5)`, filas identidad del channel mixer)
+  3. el builtin de Godot que el puerto representa, si existe en ese dominio/stage: `UV` en texturas y ruidos, `SCREEN_UV` en edges/blur, `NORMAL`/`VIEW` en fresnel e iluminacion, `FRAGCOORD.xy` en dither, `TIME`
+  4. cero (`0.0`, `vecN(0.0)`, matriz identidad)
+- Casts implicitos al conectar (`TypeSystem`): mismo tipo, semantico -> base (`UV` -> `vec2`), `float` -> `vecN` (splat), `vecN` -> `vecM` menor (truncado, warning `W001`), `vec3` -> `color` (alfa 1), `int` -> `float`/`vecN`, `mat3` <-> `mat4`. Una matriz nunca se trunca a vector; el resto es `E010`.
+- `stage_scope` de la instancia puede fijar `vertex`, `fragment` o `light`; los cruces legales generan varyings.
 
 ### 7.3 Nodos especiales que requieren atencion adicional
 
@@ -503,7 +517,7 @@ Cada definicion comparte estas reglas base:
 #### `utility/reroute`
 
 - Proposito: ordenar cableado visual.
-- Implementacion: transparente en validacion tipada y en IR.
+- Implementacion: antes de validar y compilar, cada cadena de reroutes se reemplaza por un cable directo del origen al consumidor (`ShaderGraphDocument.without_reroutes()`), asi que el tipado, los stages y los varyings se resuelven como si no existiera. Un reroute sin entrada deja al consumidor con su default.
 - Lo que no hace: no emite codigo, no cambia tipo, no guarda metadata adicional.
 
 #### `output/*`
@@ -600,9 +614,9 @@ Cada definicion comparte estas reglas base:
 
 | ID | IO | Scope declarado | Uso tipico | Limites y defaults | Estado |
 | --- | --- | --- | --- | --- | --- |
-| `uv/panner` | `uv,vec2,time -> uv` | any/all | desplazar UV en el tiempo | `time` default `0.0` | Confirmado |
-| `uv/rotator` | `uv,vec2,float -> uv` | any/all | rotar UV alrededor de centro | `angle=0.0`; usa trig directo | Confirmado |
-| `uv/tiling_offset` | `uv,vec2,vec2 -> uv` | any/all | tiling y offset | sin defaults sembrados por UI | Confirmado |
+| `uv/panner` | `uv,vec2,time -> uv` | any/all | desplazar UV en el tiempo | `uv` sin conectar usa `UV`; `time` default `0.0` | Confirmado |
+| `uv/rotator` | `uv,vec2,float -> uv` | any/all | rotar UV alrededor de centro | centro default `(0.5, 0.5)`, `angle=0.0` | Confirmado |
+| `uv/tiling_offset` | `uv,vec2,vec2 -> uv` | any/all | tiling y offset | tiling default `(1, 1)`, offset `(0, 0)` | Confirmado |
 
 #### Texture
 
@@ -710,7 +724,7 @@ Cada definicion comparte estas reglas base:
 | Nombre | Herencia | Ruta | Responsabilidad principal | Responsabilidades secundarias | Dependencias | Riesgos y observaciones |
 | --- | --- | --- | --- | --- | --- | --- |
 | `SGSTypes` | clase | `addons/ss_godot_shader_studio/core/types/sgs_types.gd` | enums y flags | semantic aliases | ninguna | `DOMAIN_*` y `STAGE_*` existen mas completos que su uso real |
-| `TypeSystem` | clase estatica | `addons/ss_godot_shader_studio/core/types/type_system.gd` | compatibilidad y casts | nombres GLSL/display | `SGSTypes` | no soporta matrices/casts avanzados |
+| `TypeSystem` | clase estatica | `addons/ss_godot_shader_studio/core/types/type_system.gd` | compatibilidad y casts | nombres GLSL/display | `SGSTypes` | matrices solo `mat3` <-> `mat4`; sin conversion float -> int |
 | `ShaderNodeDefinition` | `Resource` | `addons/ss_godot_shader_studio/core/registry/shader_node_definition.gd` | contrato declarativo de nodos | helper/auto-uniform metadata | `SGSTypes` | `properties_schema` y `supports_domain()` no usados por la UI/validacion |
 | `NodeRegistry` | `Object` | `addons/ss_godot_shader_studio/core/registry/node_registry.gd` | catalogo singleton de definiciones | busqueda por texto/categoria | `ShaderNodeDefinition` | no tiene `unregister_definition`; `search()` no filtra por dominio |
 | `StdlibRegistration` | clase | `addons/ss_godot_shader_studio/core/registry/stdlib_registration.gd` | registrar stdlib builtin | empaquetar helper functions | `NodeRegistry` | archivo monolitico, alto acoplamiento |

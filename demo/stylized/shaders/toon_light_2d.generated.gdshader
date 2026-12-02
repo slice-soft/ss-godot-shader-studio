@@ -32,7 +32,7 @@ void light() {
 	float _t8 = _t4.z;
 	float _t9 = _t4.w;
 	vec3 _t10 = _t4.rgb;
-	float _t11 = dot(_t2, vec3(0.299, 0.587, 0.114));
+	float _t11 = dot(_t2, vec3(0.2126, 0.7152, 0.0722));
 	float _t12 = _sgs_toon_band(_t11, bands, band_softness);
 	float _t13 = max(_t11, 0.001);
 	float _t14 = _t12 / _t13;

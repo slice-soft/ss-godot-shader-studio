@@ -47,7 +47,7 @@ void fragment() {
 	float _t9 = _t5.b;
 	float _t10 = _t5.a;
 	vec3 _t11 = (_t6 - 0.5) * max(contrast, 0.0) + 0.5;
-	float _t12 = dot(_t11, vec3(0.299, 0.587, 0.114));
+	float _t12 = dot(_t11, vec3(0.2126, 0.7152, 0.0722));
 	float _t13 = _t12 * brightness;
 	float _t14 = _t13 + (_sgs_bayer4(_t2) - 0.5) * dither_spread;
 	float _t15 = _t4 * grid_strength;

@@ -20,3 +20,4 @@ static func register_all(registry: NodeRegistry) -> void:
 	LightingNodes.register(registry)
 	StylizedNodes.register(registry)
 	SubgraphFlattener.register(registry)
+	PortDefaults.apply(registry)
