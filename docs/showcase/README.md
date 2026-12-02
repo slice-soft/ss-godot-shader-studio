@@ -20,6 +20,7 @@ godot --headless --editor --path . --script tools/generate_showcase_examples.gd
 | `fog_interactive_3d` | fog | Drifting volumetric wisps that part around `clear_center` (the player). |
 | `water_reflection_2d` | canvas_item | Mirrors what is above the rect, with ripples. The mirror line comes from screen derivatives, so it needs no script. |
 | `dissolve_sprite_2d` | canvas_item | Sprite dissolve with a burning edge. |
+| `lava_ramp_3d` | spatial | FBM noise shaped by a **Float Curve** and coloured by a 4-stop **Color Ramp**, which also drives emission. |
 
 ## Interactive scenes
 
@@ -44,6 +45,15 @@ to rotate, wheel to zoom, **F** shield, **R** dissolve the statues,
 - `image/palette_4`: maps 0..1 to one of four colours.
 - `effects/pixel_grid`: LCD / screen-door mask from the cell UV.
 - `output/spatial` gains an optional **Alpha Scissor** port (`ALPHA_SCISSOR_THRESHOLD`).
+- `color/color_ramp`: Blender-style gradient. Maps `Fac` (0..1) to a colour across any number of stops,
+  with Linear, Ease or Constant interpolation. Edited inline: click the bar to add a stop, drag a handle
+  to move it, right-click to remove it, pick its colour below the bar.
+- `math/float_curve`: remaps a float through a curve of points (Smooth = monotone cubic, never
+  overshoots; or Linear). Edited inline: drag points, click to add, right-click to remove.
+
+| Lava (`lava_ramp_3d`) | Inline editors |
+|---|---|
+| ![lava](img/lava_ramp_3d.jpg) | ![ramp and curve editors](img/ramp_curve_editors.jpg) |
 
 ## Fixes
 

@@ -109,6 +109,7 @@ func _ready() -> void:
 	_graph_canvas.frame_selected_in_canvas.connect(_on_frame_selected)
 	_graph_canvas.graph_changed.connect(_on_graph_changed)
 	_graph_canvas.parameter_property_edited.connect(_on_canvas_parameter_edited)
+	_graph_canvas.node_property_edited_in_canvas.connect(_on_canvas_node_property_edited)
 	if _undo_redo != null:
 		_graph_canvas.setup_undo_redo(_undo_redo)
 
@@ -592,6 +593,9 @@ func _on_node_property_edited(node_instance: ShaderGraphNodeInstance, key: Strin
 		if not resolved.is_empty():
 			node_instance.set_property("subgraph_path", resolved)
 
+	# Inspector → canvas: widgets that draw their properties need a rebuild.
+	if node_instance.get_definition_id() in ["color/color_ramp", "math/float_curve"]:
+		_graph_canvas.refresh_node_widget(node_instance)
 	_refresh_document_state(true, true)
 
 
@@ -610,6 +614,13 @@ func _on_panel_parameter_edited(node_instance: ShaderGraphNodeInstance, key: Str
 ## Canvas → panel: canvas already reflects the change, just sync the panel.
 func _on_canvas_parameter_edited(_node_instance: ShaderGraphNodeInstance, _key: String, _value: Variant) -> void:
 	_refresh_document_state(false, true)
+
+
+## Canvas widget (ramp/curve editor) → recompile and keep the inspector in sync.
+func _on_canvas_node_property_edited(node_instance: ShaderGraphNodeInstance, _key: String, _value: Variant) -> void:
+	_refresh_document_state(false, true)
+	if _node_inspector != null and _node_inspector._current_node == node_instance:
+		_node_inspector.inspect(node_instance)
 
 
 func _on_node_selected(node_instance: ShaderGraphNodeInstance) -> void:

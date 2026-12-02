@@ -82,7 +82,12 @@ class G:
 			return 200.0
 		if def.id.begins_with("parameter/"):
 			return 110.0
-		return 50.0 + 32.0 * maxi(def.inputs.size(), def.outputs.size())
+		var editor := 0.0
+		if def.id == "color/color_ramp":
+			editor = 75.0
+		elif def.id == "math/float_curve":
+			editor = 160.0
+		return 50.0 + 32.0 * maxi(def.inputs.size(), def.outputs.size()) + editor
 
 	## Float parameters get a slider range that contains their default.
 	func param(kind: String, name: String, default_value: String, title: String = "") -> String:

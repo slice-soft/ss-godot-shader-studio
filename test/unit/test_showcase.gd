@@ -7,7 +7,7 @@ const GRAPH_DIR := "res://demo/showcase/graphs"
 const SHADER_DIR := "res://demo/showcase/shaders"
 const GRAPHS := [
 	"gameboy_screen", "beach_terrain_3d", "depth_water_3d", "dissolve_3d", "wind_grass_3d",
-	"hologram_shield_3d", "fog_interactive_3d", "water_reflection_2d", "dissolve_sprite_2d",
+	"hologram_shield_3d", "fog_interactive_3d", "water_reflection_2d", "dissolve_sprite_2d", "lava_ramp_3d",
 ]
 
 var compiler: ShaderGraphCompiler

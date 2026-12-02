@@ -226,6 +226,43 @@ func _save_doc(doc: ShaderGraphDocument, path: String) -> void:
 	serializer.save(doc, path)
 
 
+func test_color_ramp_and_curve_widgets_edit_their_properties() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("canvas_item")
+	var ramp := doc.add_node("color/color_ramp", Vector2.ZERO)
+	var curve := doc.add_node("math/float_curve", Vector2(0, 300))
+	doc.add_node("output/canvas_item", Vector2(400, 0))
+	_canvas.load_document(doc)
+
+	# Defaults from properties_schema are seeded on load.
+	assert_eq(doc.get_node(ramp).get_property("stops"), RampCurve.DEFAULT_STOPS)
+	assert_eq(doc.get_node(curve).get_property("mode"), "smooth")
+
+	var edits: Array = []
+	_canvas.node_property_edited_in_canvas.connect(func(n, k, v): edits.append([n.get_id(), k, v]))
+
+	var ramp_ed: Node = null
+	for c in _canvas.get_node(NodePath(ramp)).get_children():
+		if c.has_method("set_ramp"):
+			ramp_ed = c
+	assert_not_null(ramp_ed, "ramp node hosts the gradient editor")
+	ramp_ed._stops.append({"pos": 0.5, "color": Color.RED})
+	ramp_ed._sort_keep(2)
+	ramp_ed._commit()
+	assert_contains(str(doc.get_node(ramp).get_property("stops")), "0.5,1.0,0.0,0.0,1.0")
+	assert_eq(edits.size(), 1)
+	assert_eq(edits[0][1], "stops")
+
+	var curve_ed: Node = null
+	for c in _canvas.get_node(NodePath(curve)).get_children():
+		if c.has_method("set_curve"):
+			curve_ed = c
+	assert_not_null(curve_ed, "curve node hosts the curve editor")
+	curve_ed._mode_option.select(1)
+	curve_ed._mode_option.item_selected.emit(1)
+	assert_eq(doc.get_node(curve).get_property("mode"), "linear")
+
+
 func _remove_file_if_exists(path: String) -> void:
 	if path.is_empty() or not FileAccess.file_exists(path):
 		return

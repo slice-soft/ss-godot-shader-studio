@@ -7,6 +7,8 @@ signal node_selected_in_canvas(node_instance: ShaderGraphNodeInstance)
 signal frame_selected_in_canvas(frame_data: Dictionary, frame_widget: GraphFrame)
 signal graph_changed
 signal parameter_property_edited(node_instance: ShaderGraphNodeInstance, key: String, value: Variant)
+## A non-parameter node changed a property from its own widget (Color Ramp, Float Curve).
+signal node_property_edited_in_canvas(node_instance: ShaderGraphNodeInstance, key: String, value: Variant)
 
 # Port data is read live from NodeRegistry — no hardcoded table needed.
 
@@ -185,6 +187,10 @@ func _create_node_widget(node_inst: ShaderGraphNodeInstance) -> void:
 			parameter_property_edited.emit(node_inst, key, value)
 			if key == "use_slider":
 				refresh_node_widget.call_deferred(node_inst)
+		)
+	else:
+		widget.connect("node_property_changed", func(key: String, value: Variant) -> void:
+			node_property_edited_in_canvas.emit(node_inst, key, value)
 		)
 
 
@@ -857,6 +863,12 @@ func apply_port_defaults(node_inst: ShaderGraphNodeInstance) -> void:
 		node_inst.set_property("output_type", SubgraphContract.output_port_type_name(node_inst))
 		node_inst.set_property("port_id", "out_%s" % node_inst.get_id())
 	# Parameter nodes: seed with a unique name and a type-appropriate default value.
+	var reg = Engine.get_singleton("NodeRegistry") if Engine.has_singleton("NodeRegistry") else null
+	var schema_def = reg.get_definition(def_id) if reg != null else null
+	if schema_def != null:
+		for key in schema_def.properties_schema:
+			if node_inst.get_property(key) == null:
+				node_inst.set_property(key, schema_def.properties_schema[key])
 	if def_id.begins_with("parameter/"):
 		if node_inst.get_property("param_name") == null or \
 				str(node_inst.get_property("param_name")).is_empty():

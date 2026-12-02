@@ -6,6 +6,9 @@ signal node_property_changed(key: String, value: Variant)
 const COLOR_INPUT  := Color(0.27, 0.76, 0.35)
 const COLOR_OUTPUT := Color(0.85, 0.55, 0.15)
 
+const ColorRampEditor = preload("res://addons/ss_godot_shader_studio/editor/widgets/color_ramp_editor.gd")
+const CurveEditor = preload("res://addons/ss_godot_shader_studio/editor/widgets/curve_editor.gd")
+
 var _node_inst: ShaderGraphNodeInstance = null
 
 
@@ -69,6 +72,41 @@ func setup(node_inst: ShaderGraphNodeInstance, port_info: Dictionary) -> void:
 			COLOR_OUTPUT,
 		)
 
+	match node_inst.get_definition_id():
+		"color/color_ramp":
+			_add_color_ramp_editor(node_inst)
+		"math/float_curve":
+			_add_curve_editor(node_inst)
+
+
+
+# ---------------------------------------------------------------------------
+# Color Ramp / Float Curve inline editors
+# ---------------------------------------------------------------------------
+
+func _prop_str(node_inst: ShaderGraphNodeInstance, key: String, fallback: String) -> String:
+	var v = node_inst.get_property(key)
+	return str(v) if v != null and str(v) != "" else fallback
+
+
+func _add_color_ramp_editor(node_inst: ShaderGraphNodeInstance) -> void:
+	custom_minimum_size.x = 240
+	var ed := ColorRampEditor.new()
+	add_child(ed)
+	ed.set_ramp(_prop_str(node_inst, "stops", RampCurve.DEFAULT_STOPS),
+			_prop_str(node_inst, "interpolation", "linear"))
+	ed.stops_changed.connect(func(text: String) -> void: _emit_property("stops", text))
+	ed.interpolation_changed.connect(func(mode: String) -> void: _emit_property("interpolation", mode))
+
+
+func _add_curve_editor(node_inst: ShaderGraphNodeInstance) -> void:
+	custom_minimum_size.x = 240
+	var ed := CurveEditor.new()
+	add_child(ed)
+	ed.set_curve(_prop_str(node_inst, "points", RampCurve.DEFAULT_POINTS),
+			_prop_str(node_inst, "mode", "smooth"))
+	ed.points_changed.connect(func(text: String) -> void: _emit_property("points", text))
+	ed.mode_changed.connect(func(mode: String) -> void: _emit_property("mode", mode))
 
 
 # ---------------------------------------------------------------------------
