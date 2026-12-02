@@ -16,6 +16,14 @@ All core logic is written in GDScript. No C++, no GDExtension, and no native bui
 - Built-in validation, compiler diagnostics, and preview tooling
 - Support for multiple Godot shader domains
 
+## Stylized rendering
+
+![Watercolor + line art, 3D](docs/stylized/img/watercolor_3d.jpg)
+
+Toon lighting through a custom `light()`, inverted-hull outlines, depth/normal line art,
+watercolor post-processing and fog — for 2D and 3D. See the
+[demo](docs/stylized/watercolor-demo.md).
+
 ## Supported shader domains
 
 | Domain | Status |
@@ -52,6 +60,8 @@ All core logic is written in GDScript. No C++, no GDExtension, and no native bui
 - [Graph format specification](docs/graph-format/gshadergraph-spec.md)
 - [Node definition specification](docs/node-authoring/node-definition-spec.md)
 - [Extreme validation examples](docs/examples/extreme-validation.md)
+- [Stylized / NPR nodes](docs/stylized/npr-nodes.md)
+- [Watercolor + line art demo (2D and 3D)](docs/stylized/watercolor-demo.md)
 - [Roadmap](ROADMAP.md)
 
 ## Development

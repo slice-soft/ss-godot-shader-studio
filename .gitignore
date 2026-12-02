@@ -22,6 +22,8 @@ native/thirdparty/godot-cpp/gen/
 
 # Compiled output (generated, not source)
 **/*.generated.gdshader
+# ...except the demo shaders, so demo scenes open without a compile step.
+!demo/**/*.generated.gdshader
 
 # OS
 .DS_Store

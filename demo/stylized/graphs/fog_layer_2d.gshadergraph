@@ -1,0 +1,393 @@
+{
+	"format_version": 1,
+	"uuid": "",
+	"name": "Fog Layer 2D",
+	"shader_domain": "canvas_item",
+	"stage_config": {
+		"has_vertex": true,
+		"has_fragment": true,
+		"has_light": false
+	},
+	"nodes": [
+		{
+			"id": "node_1",
+			"definition_id": "parameter/color",
+			"title": "Fog Color",
+			"position": {
+				"x": 40.0,
+				"y": 40.0
+			},
+			"properties": {
+				"param_name": "fog_color",
+				"default_value": "vec4(0.92, 0.93, 0.96, 1.0)"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_2",
+			"definition_id": "parameter/float",
+			"title": "Density",
+			"position": {
+				"x": 40.0,
+				"y": 190.0
+			},
+			"properties": {
+				"param_name": "density",
+				"default_value": "0.85",
+				"param_min": "0.0",
+				"param_max": "2.0",
+				"param_step": "0.01"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_3",
+			"definition_id": "parameter/vec2",
+			"title": "Speed",
+			"position": {
+				"x": 40.0,
+				"y": 430.0
+			},
+			"properties": {
+				"param_name": "speed",
+				"default_value": "vec2(0.015, 0.0)"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_4",
+			"definition_id": "parameter/float",
+			"title": "Noise Scale",
+			"position": {
+				"x": 40.0,
+				"y": 580.0
+			},
+			"properties": {
+				"param_name": "noise_scale",
+				"default_value": "3.0",
+				"param_min": "0.0",
+				"param_max": "6.0",
+				"param_step": "0.01"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_5",
+			"definition_id": "parameter/float",
+			"title": "Fade Height",
+			"position": {
+				"x": 40.0,
+				"y": 820.0
+			},
+			"properties": {
+				"param_name": "fade_height",
+				"default_value": "0.75",
+				"param_min": "0.0",
+				"param_max": "2.0",
+				"param_step": "0.01"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_6",
+			"definition_id": "input/uv",
+			"title": "UV",
+			"position": {
+				"x": 440.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_7",
+			"definition_id": "input/time",
+			"title": "Time",
+			"position": {
+				"x": 440.0,
+				"y": 162.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_8",
+			"definition_id": "uv/panner",
+			"title": "Panner",
+			"position": {
+				"x": 740.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_9",
+			"definition_id": "noise/fbm",
+			"title": "FBM Noise",
+			"position": {
+				"x": 1040.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_10",
+			"definition_id": "float/smoothstep",
+			"title": "Wisps",
+			"position": {
+				"x": 1340.0,
+				"y": 40.0
+			},
+			"properties": {
+				"edge0": "0.35",
+				"edge1": "0.75"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_11",
+			"definition_id": "swizzle/split_vec2",
+			"title": "UV.y",
+			"position": {
+				"x": 740.0,
+				"y": 226.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_12",
+			"definition_id": "float/smoothstep",
+			"title": "Vertical Fade",
+			"position": {
+				"x": 1340.0,
+				"y": 226.0
+			},
+			"properties": {
+				"edge0": "0.0"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_13",
+			"definition_id": "math/multiply",
+			"title": "Multiply",
+			"position": {
+				"x": 1640.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_14",
+			"definition_id": "math/multiply",
+			"title": "Multiply",
+			"position": {
+				"x": 1640.0,
+				"y": 194.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_15",
+			"definition_id": "color/color_to_vec3",
+			"title": "Color to Vec3",
+			"position": {
+				"x": 1640.0,
+				"y": 348.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_16",
+			"definition_id": "swizzle/vec3_append_w",
+			"title": "Vec3 + W",
+			"position": {
+				"x": 1940.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_17",
+			"definition_id": "output/canvas_item",
+			"title": "Canvas Item Output",
+			"position": {
+				"x": 2240.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		}
+	],
+	"edges": [
+		{
+			"id": "edge_1",
+			"from_node_id": "node_6",
+			"from_port_id": "uv",
+			"to_node_id": "node_8",
+			"to_port_id": "uv"
+		},
+		{
+			"id": "edge_2",
+			"from_node_id": "node_3",
+			"from_port_id": "value",
+			"to_node_id": "node_8",
+			"to_port_id": "speed"
+		},
+		{
+			"id": "edge_3",
+			"from_node_id": "node_7",
+			"from_port_id": "time",
+			"to_node_id": "node_8",
+			"to_port_id": "time"
+		},
+		{
+			"id": "edge_4",
+			"from_node_id": "node_8",
+			"from_port_id": "result",
+			"to_node_id": "node_9",
+			"to_port_id": "uv"
+		},
+		{
+			"id": "edge_5",
+			"from_node_id": "node_4",
+			"from_port_id": "value",
+			"to_node_id": "node_9",
+			"to_port_id": "scale"
+		},
+		{
+			"id": "edge_6",
+			"from_node_id": "node_9",
+			"from_port_id": "result",
+			"to_node_id": "node_10",
+			"to_port_id": "x"
+		},
+		{
+			"id": "edge_7",
+			"from_node_id": "node_6",
+			"from_port_id": "uv",
+			"to_node_id": "node_11",
+			"to_port_id": "v"
+		},
+		{
+			"id": "edge_8",
+			"from_node_id": "node_5",
+			"from_port_id": "value",
+			"to_node_id": "node_12",
+			"to_port_id": "edge1"
+		},
+		{
+			"id": "edge_9",
+			"from_node_id": "node_11",
+			"from_port_id": "y",
+			"to_node_id": "node_12",
+			"to_port_id": "x"
+		},
+		{
+			"id": "edge_10",
+			"from_node_id": "node_10",
+			"from_port_id": "result",
+			"to_node_id": "node_13",
+			"to_port_id": "a"
+		},
+		{
+			"id": "edge_11",
+			"from_node_id": "node_12",
+			"from_port_id": "result",
+			"to_node_id": "node_13",
+			"to_port_id": "b"
+		},
+		{
+			"id": "edge_12",
+			"from_node_id": "node_13",
+			"from_port_id": "result",
+			"to_node_id": "node_14",
+			"to_port_id": "a"
+		},
+		{
+			"id": "edge_13",
+			"from_node_id": "node_2",
+			"from_port_id": "value",
+			"to_node_id": "node_14",
+			"to_port_id": "b"
+		},
+		{
+			"id": "edge_14",
+			"from_node_id": "node_1",
+			"from_port_id": "value",
+			"to_node_id": "node_15",
+			"to_port_id": "color"
+		},
+		{
+			"id": "edge_15",
+			"from_node_id": "node_15",
+			"from_port_id": "rgb",
+			"to_node_id": "node_16",
+			"to_port_id": "v"
+		},
+		{
+			"id": "edge_16",
+			"from_node_id": "node_14",
+			"from_port_id": "result",
+			"to_node_id": "node_16",
+			"to_port_id": "w"
+		},
+		{
+			"id": "edge_17",
+			"from_node_id": "node_16",
+			"from_port_id": "result",
+			"to_node_id": "node_17",
+			"to_port_id": "color"
+		}
+	],
+	"frames": [],
+	"parameters": [],
+	"subgraph_refs": [],
+	"editor_state": {
+		"generated_shader_dir": "res://demo/stylized/shaders"
+	}
+}

@@ -1,0 +1,550 @@
+{
+	"format_version": 1,
+	"uuid": "",
+	"name": "Toon Watercolor 3D",
+	"shader_domain": "spatial",
+	"stage_config": {
+		"has_vertex": true,
+		"has_fragment": true,
+		"has_light": false
+	},
+	"nodes": [
+		{
+			"id": "node_1",
+			"definition_id": "parameter/color",
+			"title": "Base Color",
+			"position": {
+				"x": 40.0,
+				"y": 40.0
+			},
+			"properties": {
+				"param_name": "base_color",
+				"default_value": "vec4(0.86, 0.47, 0.36, 1.0)"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_2",
+			"definition_id": "parameter/color",
+			"title": "Shadow Tint",
+			"position": {
+				"x": 40.0,
+				"y": 190.0
+			},
+			"properties": {
+				"param_name": "shadow_tint",
+				"default_value": "vec4(0.42, 0.45, 0.72, 1.0)"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_3",
+			"definition_id": "parameter/float",
+			"title": "Bands",
+			"position": {
+				"x": 40.0,
+				"y": 340.0
+			},
+			"properties": {
+				"param_name": "bands",
+				"default_value": "2.0",
+				"param_min": "0.0",
+				"param_max": "4.0",
+				"param_step": "0.01"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_4",
+			"definition_id": "parameter/float",
+			"title": "Band Softness",
+			"position": {
+				"x": 40.0,
+				"y": 580.0
+			},
+			"properties": {
+				"param_name": "band_softness",
+				"default_value": "0.12",
+				"param_min": "0.0",
+				"param_max": "1.0",
+				"param_step": "0.001"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_5",
+			"definition_id": "parameter/float",
+			"title": "Grain Scale",
+			"position": {
+				"x": 40.0,
+				"y": 820.0
+			},
+			"properties": {
+				"param_name": "grain_scale",
+				"default_value": "24.0",
+				"param_min": "0.0",
+				"param_max": "48.0",
+				"param_step": "0.01"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_6",
+			"definition_id": "parameter/float",
+			"title": "Granulation",
+			"position": {
+				"x": 40.0,
+				"y": 1060.0
+			},
+			"properties": {
+				"param_name": "granulation",
+				"default_value": "0.35",
+				"param_min": "0.0",
+				"param_max": "1.0",
+				"param_step": "0.001"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_7",
+			"definition_id": "input/uv",
+			"title": "UV",
+			"position": {
+				"x": 440.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_8",
+			"definition_id": "stylize/paper_grain",
+			"title": "Paper Grain",
+			"position": {
+				"x": 740.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_9",
+			"definition_id": "math/subtract",
+			"title": "Grain - 0.5",
+			"position": {
+				"x": 1040.0,
+				"y": 40.0
+			},
+			"properties": {
+				"b": "0.5"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_10",
+			"definition_id": "math/multiply",
+			"title": "× Granulation",
+			"position": {
+				"x": 1040.0,
+				"y": 194.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_11",
+			"definition_id": "math/add",
+			"title": "Density",
+			"position": {
+				"x": 1040.0,
+				"y": 348.0
+			},
+			"properties": {
+				"a": "1.0"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_12",
+			"definition_id": "stylize/pigment_density",
+			"title": "Pigment Density",
+			"position": {
+				"x": 1340.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_13",
+			"definition_id": "output/spatial",
+			"title": "Spatial Output",
+			"position": {
+				"x": 1640.0,
+				"y": 40.0
+			},
+			"properties": {
+				"roughness": "1.0"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_14",
+			"definition_id": "light/normal",
+			"title": "Light Normal",
+			"position": {
+				"x": 440.0,
+				"y": 162.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_15",
+			"definition_id": "light/direction",
+			"title": "Light Direction",
+			"position": {
+				"x": 440.0,
+				"y": 284.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_16",
+			"definition_id": "light/attenuation",
+			"title": "Light Attenuation",
+			"position": {
+				"x": 440.0,
+				"y": 406.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_17",
+			"definition_id": "lighting/half_lambert",
+			"title": "Half Lambert",
+			"position": {
+				"x": 740.0,
+				"y": 194.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_18",
+			"definition_id": "math/multiply",
+			"title": "× Attenuation",
+			"position": {
+				"x": 740.0,
+				"y": 348.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_19",
+			"definition_id": "lighting/toon_band",
+			"title": "Toon Band",
+			"position": {
+				"x": 1040.0,
+				"y": 502.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_20",
+			"definition_id": "vector/mix",
+			"title": "Shadow → Light",
+			"position": {
+				"x": 1340.0,
+				"y": 194.0
+			},
+			"properties": {
+				"b": "vec3(1.0)"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_21",
+			"definition_id": "light/color",
+			"title": "Light Color",
+			"position": {
+				"x": 1340.0,
+				"y": 380.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_22",
+			"definition_id": "light/surface",
+			"title": "Surface (Light)",
+			"position": {
+				"x": 1340.0,
+				"y": 502.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_23",
+			"definition_id": "vector/multiply",
+			"title": "Vec3 Multiply",
+			"position": {
+				"x": 1640.0,
+				"y": 354.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_24",
+			"definition_id": "vector/multiply",
+			"title": "Vec3 Multiply",
+			"position": {
+				"x": 1640.0,
+				"y": 508.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_25",
+			"definition_id": "output/light",
+			"title": "Light Output",
+			"position": {
+				"x": 1940.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		}
+	],
+	"edges": [
+		{
+			"id": "edge_1",
+			"from_node_id": "node_7",
+			"from_port_id": "uv",
+			"to_node_id": "node_8",
+			"to_port_id": "uv"
+		},
+		{
+			"id": "edge_2",
+			"from_node_id": "node_5",
+			"from_port_id": "value",
+			"to_node_id": "node_8",
+			"to_port_id": "scale"
+		},
+		{
+			"id": "edge_3",
+			"from_node_id": "node_8",
+			"from_port_id": "grain",
+			"to_node_id": "node_9",
+			"to_port_id": "a"
+		},
+		{
+			"id": "edge_4",
+			"from_node_id": "node_9",
+			"from_port_id": "result",
+			"to_node_id": "node_10",
+			"to_port_id": "a"
+		},
+		{
+			"id": "edge_5",
+			"from_node_id": "node_6",
+			"from_port_id": "value",
+			"to_node_id": "node_10",
+			"to_port_id": "b"
+		},
+		{
+			"id": "edge_6",
+			"from_node_id": "node_10",
+			"from_port_id": "result",
+			"to_node_id": "node_11",
+			"to_port_id": "b"
+		},
+		{
+			"id": "edge_7",
+			"from_node_id": "node_1",
+			"from_port_id": "value",
+			"to_node_id": "node_12",
+			"to_port_id": "color"
+		},
+		{
+			"id": "edge_8",
+			"from_node_id": "node_11",
+			"from_port_id": "result",
+			"to_node_id": "node_12",
+			"to_port_id": "density"
+		},
+		{
+			"id": "edge_9",
+			"from_node_id": "node_12",
+			"from_port_id": "result",
+			"to_node_id": "node_13",
+			"to_port_id": "albedo"
+		},
+		{
+			"id": "edge_10",
+			"from_node_id": "node_14",
+			"from_port_id": "normal",
+			"to_node_id": "node_17",
+			"to_port_id": "normal"
+		},
+		{
+			"id": "edge_11",
+			"from_node_id": "node_15",
+			"from_port_id": "dir",
+			"to_node_id": "node_17",
+			"to_port_id": "light"
+		},
+		{
+			"id": "edge_12",
+			"from_node_id": "node_17",
+			"from_port_id": "result",
+			"to_node_id": "node_18",
+			"to_port_id": "a"
+		},
+		{
+			"id": "edge_13",
+			"from_node_id": "node_16",
+			"from_port_id": "value",
+			"to_node_id": "node_18",
+			"to_port_id": "b"
+		},
+		{
+			"id": "edge_14",
+			"from_node_id": "node_18",
+			"from_port_id": "result",
+			"to_node_id": "node_19",
+			"to_port_id": "value"
+		},
+		{
+			"id": "edge_15",
+			"from_node_id": "node_3",
+			"from_port_id": "value",
+			"to_node_id": "node_19",
+			"to_port_id": "steps"
+		},
+		{
+			"id": "edge_16",
+			"from_node_id": "node_4",
+			"from_port_id": "value",
+			"to_node_id": "node_19",
+			"to_port_id": "softness"
+		},
+		{
+			"id": "edge_17",
+			"from_node_id": "node_2",
+			"from_port_id": "value",
+			"to_node_id": "node_20",
+			"to_port_id": "a"
+		},
+		{
+			"id": "edge_18",
+			"from_node_id": "node_19",
+			"from_port_id": "result",
+			"to_node_id": "node_20",
+			"to_port_id": "t"
+		},
+		{
+			"id": "edge_19",
+			"from_node_id": "node_20",
+			"from_port_id": "result",
+			"to_node_id": "node_23",
+			"to_port_id": "a"
+		},
+		{
+			"id": "edge_20",
+			"from_node_id": "node_21",
+			"from_port_id": "color",
+			"to_node_id": "node_23",
+			"to_port_id": "b"
+		},
+		{
+			"id": "edge_21",
+			"from_node_id": "node_23",
+			"from_port_id": "result",
+			"to_node_id": "node_24",
+			"to_port_id": "a"
+		},
+		{
+			"id": "edge_22",
+			"from_node_id": "node_22",
+			"from_port_id": "albedo",
+			"to_node_id": "node_24",
+			"to_port_id": "b"
+		},
+		{
+			"id": "edge_23",
+			"from_node_id": "node_24",
+			"from_port_id": "result",
+			"to_node_id": "node_25",
+			"to_port_id": "diffuse"
+		}
+	],
+	"frames": [],
+	"parameters": [],
+	"subgraph_refs": [],
+	"editor_state": {
+		"generated_shader_dir": "res://demo/stylized/shaders"
+	}
+}
