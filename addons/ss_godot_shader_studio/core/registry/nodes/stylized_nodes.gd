@@ -5,6 +5,11 @@
 ## TEXTURE, on the screen texture, on a depth/normal buffer or on any texture
 ## parameter. Texel sizes come from textureSize(), which keeps the helpers
 ## independent of the shader domain.
+##
+## Godot rejects a function that receives samplers with different filter / repeat /
+## hint settings across calls in one shader. Helpers therefore never forward their
+## sampler to a shared utility (texel size is computed inline), and one filter node
+## type should be fed a single kind of sampler per shader.
 class_name StylizedNodes
 
 # ---------------------------------------------------------------------------
@@ -121,14 +126,9 @@ const H_LUMA := \
 	return dot(c, vec3(0.299, 0.587, 0.114));
 }"""
 
-const H_TEXEL := \
-"""vec2 _sgs_texel(sampler2D tex) {
-	return 1.0 / vec2(textureSize(tex, 0));
-}"""
-
 const H_BLUR := \
 """vec4 _sgs_blur(sampler2D tex, vec2 uv, float radius) {
-	vec2 px = radius * _sgs_texel(tex);
+	vec2 px = radius / vec2(textureSize(tex, 0));
 	vec4 c = texture(tex, uv) * 0.2;
 	c += (texture(tex, uv + vec2(px.x, 0.0)) + texture(tex, uv - vec2(px.x, 0.0))
 		+ texture(tex, uv + vec2(0.0, px.y)) + texture(tex, uv - vec2(0.0, px.y))) * 0.12;
@@ -139,7 +139,7 @@ const H_BLUR := \
 
 const H_SOBEL := \
 """float _sgs_sobel(sampler2D tex, vec2 uv, float thickness) {
-	vec2 px = thickness * _sgs_texel(tex);
+	vec2 px = thickness / vec2(textureSize(tex, 0));
 	float tl = _sgs_luma(texture(tex, uv + px * vec2(-1.0, -1.0)).rgb);
 	float tc = _sgs_luma(texture(tex, uv + px * vec2(0.0, -1.0)).rgb);
 	float tr = _sgs_luma(texture(tex, uv + px * vec2(1.0, -1.0)).rgb);
@@ -162,7 +162,7 @@ const H_LINEAR_DEPTH := \
 
 const H_DEPTH_EDGE := \
 """float _sgs_depth_edge(sampler2D dtex, vec2 uv, float thickness, mat4 inv_proj) {
-	vec2 px = thickness * _sgs_texel(dtex);
+	vec2 px = thickness / vec2(textureSize(dtex, 0));
 	float c = _sgs_linear_depth(dtex, uv, inv_proj);
 	float l = _sgs_linear_depth(dtex, uv - vec2(px.x, 0.0), inv_proj);
 	float r = _sgs_linear_depth(dtex, uv + vec2(px.x, 0.0), inv_proj);
@@ -173,7 +173,7 @@ const H_DEPTH_EDGE := \
 
 const H_NORMAL_EDGE := \
 """float _sgs_normal_edge(sampler2D ntex, vec2 uv, float thickness) {
-	vec2 px = thickness * _sgs_texel(ntex);
+	vec2 px = thickness / vec2(textureSize(ntex, 0));
 	vec3 c = texture(ntex, uv).xyz * 2.0 - 1.0;
 	float e = 0.0;
 	e += 1.0 - dot(c, texture(ntex, uv + vec2(px.x, 0.0)).xyz * 2.0 - 1.0);
@@ -185,7 +185,7 @@ const H_NORMAL_EDGE := \
 
 const H_SPRITE_OUTLINE := \
 """float _sgs_sprite_outline(sampler2D tex, vec2 uv, float width) {
-	vec2 px = width * _sgs_texel(tex);
+	vec2 px = width / vec2(textureSize(tex, 0));
 	float a = 0.0;
 	a = max(a, texture(tex, uv + vec2(px.x, 0.0)).a);
 	a = max(a, texture(tex, uv - vec2(px.x, 0.0)).a);
@@ -223,7 +223,7 @@ const H_KUWAHARA := \
 }
 
 vec4 _sgs_kuwahara(sampler2D tex, vec2 uv, float radius) {
-	vec2 px = _sgs_texel(tex);
+	vec2 px = 1.0 / vec2(textureSize(tex, 0));
 	int r = int(clamp(radius, 1.0, 4.0));
 	vec3 m0;
 	vec3 m1;
@@ -383,14 +383,14 @@ static func _register_filters(r: NodeRegistry) -> void:
 		[_p("tex","Texture",T.SAMPLER2D), _p("uv","UV",T.VEC2), _p("radius","Radius (px)",T.FLOAT,2.0)],
 		[_p("rgba","RGBA",T.COLOR), _p("rgb","RGB",T.VEC3)],
 		"vec4 {rgba} = _sgs_blur({tex}, {uv}, {radius});\nvec3 {rgb} = {rgba}.rgb;",
-		S.STAGE_FRAGMENT, S.DOMAIN_ALL, [H_TEXEL, H_BLUR]))
+		S.STAGE_FRAGMENT, S.DOMAIN_ALL, [H_BLUR]))
 
 	r.register_definition(_def("filter/kuwahara", "Kuwahara", "Filters",
 		["kuwahara","painterly","oil paint","watercolor","abstraction"],
 		[_p("tex","Texture",T.SAMPLER2D), _p("uv","UV",T.VEC2), _p("radius","Radius (1-4)",T.FLOAT,3.0)],
 		[_p("rgba","RGBA",T.COLOR), _p("rgb","RGB",T.VEC3)],
 		"vec4 {rgba} = _sgs_kuwahara({tex}, {uv}, {radius});\nvec3 {rgb} = {rgba}.rgb;",
-		S.STAGE_FRAGMENT, S.DOMAIN_ALL, [H_TEXEL, H_KUWAHARA]))
+		S.STAGE_FRAGMENT, S.DOMAIN_ALL, [H_KUWAHARA]))
 
 
 static func _register_edges(r: NodeRegistry) -> void:
@@ -402,28 +402,28 @@ static func _register_edges(r: NodeRegistry) -> void:
 		[_p("tex","Texture",T.SAMPLER2D), _p("uv","UV",T.VEC2), _p("thickness","Thickness (px)",T.FLOAT,1.0)],
 		[_p("edge","Edge",T.FLOAT)],
 		"float {edge} = _sgs_sobel({tex}, {uv}, {thickness});",
-		S.STAGE_FRAGMENT, S.DOMAIN_ALL, [H_TEXEL, H_LUMA, H_SOBEL]))
+		S.STAGE_FRAGMENT, S.DOMAIN_ALL, [H_LUMA, H_SOBEL]))
 
 	r.register_definition(_def("edge/depth", "Depth Edges", "Edge Detection",
 		["depth edges","silhouette","line art 3d","outline post process"],
 		[_p("tex","Depth",T.SAMPLER2D), _p("uv","Screen UV",T.VEC2), _p("thickness","Thickness (px)",T.FLOAT,1.0)],
 		[_p("edge","Edge",T.FLOAT)],
 		"float {edge} = _sgs_depth_edge({tex}, {uv}, {thickness}, INV_PROJECTION_MATRIX);",
-		S.STAGE_FRAGMENT, S.DOMAIN_SPATIAL, [H_TEXEL, H_LINEAR_DEPTH, H_DEPTH_EDGE]))
+		S.STAGE_FRAGMENT, S.DOMAIN_SPATIAL, [H_LINEAR_DEPTH, H_DEPTH_EDGE]))
 
 	r.register_definition(_def("edge/normal", "Normal Edges", "Edge Detection",
 		["normal edges","crease","line art 3d","inner lines"],
 		[_p("tex","Normal-Roughness",T.SAMPLER2D), _p("uv","Screen UV",T.VEC2), _p("thickness","Thickness (px)",T.FLOAT,1.0)],
 		[_p("edge","Edge",T.FLOAT)],
 		"float {edge} = _sgs_normal_edge({tex}, {uv}, {thickness});",
-		S.STAGE_FRAGMENT, S.DOMAIN_SPATIAL, [H_TEXEL, H_NORMAL_EDGE]))
+		S.STAGE_FRAGMENT, S.DOMAIN_SPATIAL, [H_NORMAL_EDGE]))
 
 	r.register_definition(_def("edge/sprite_outline", "Sprite Outline", "Edge Detection",
 		["sprite outline","2d outline","alpha outline","stroke","border"],
 		[_p("tex","Texture",T.SAMPLER2D), _p("uv","UV",T.VEC2), _p("width","Width (px)",T.FLOAT,2.0)],
 		[_p("mask","Mask",T.FLOAT)],
 		"float {mask} = _sgs_sprite_outline({tex}, {uv}, {width});",
-		S.STAGE_FRAGMENT, S.DOMAIN_ALL, [H_TEXEL, H_SPRITE_OUTLINE]))
+		S.STAGE_FRAGMENT, S.DOMAIN_ALL, [H_SPRITE_OUTLINE]))
 
 
 static func _register_watercolor(r: NodeRegistry) -> void:

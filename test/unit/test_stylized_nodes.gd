@@ -158,3 +158,28 @@ func test_subgraph_nodes_bring_their_helpers() -> void:
 	assert_true(result["success"], str(result["issues"]))
 	assert_contains(result["shader_code"], "float _sgs_gradient_noise(")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(sg_path))
+
+
+## Godot rejects one function receiving samplers with different filter/hint settings,
+## so a graph mixing screen (mipmapped) and depth (nearest) filters must not route
+## both through a shared sampler helper.
+func test_mixed_sampler_kinds_do_not_share_a_sampler_helper() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("spatial")
+	var scr := doc.add_node("sampler/screen", Vector2.ZERO)
+	var dep := doc.add_node("sampler/depth", Vector2.ZERO)
+	var uv := doc.add_node("input/screen_uv", Vector2.ZERO)
+	var sob := doc.add_node("edge/sobel", Vector2.ZERO)
+	var de := doc.add_node("edge/depth", Vector2.ZERO)
+	var mx := doc.add_node("math/max", Vector2.ZERO)
+	var out := doc.add_node("output/spatial", Vector2.ZERO)
+	doc.add_edge(scr, "tex", sob, "tex")
+	doc.add_edge(uv, "uv", sob, "uv")
+	doc.add_edge(dep, "tex", de, "tex")
+	doc.add_edge(uv, "uv", de, "uv")
+	doc.add_edge(sob, "edge", mx, "a")
+	doc.add_edge(de, "edge", mx, "b")
+	doc.add_edge(mx, "result", out, "roughness")
+	var result := compiler.compile_gd(doc)
+	assert_true(result["success"], str(result["issues"]))
+	assert_not_contains(result["shader_code"], "_sgs_texel(")
