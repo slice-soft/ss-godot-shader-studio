@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.10.0-rc.2](https://github.com/slice-soft/ss-godot-shader-studio/compare/ss_godot_shader_studio-v0.10.0-rc.1...ss_godot_shader_studio-v0.10.0-rc.2) (2026-12-02)
+
+
+### Features
+
+* **editor:** live preview inside each node ([63039dc](https://github.com/slice-soft/ss-godot-shader-studio/commit/63039dccb3c9018401c6ecf94511cd57aa41867f))
+* **editor:** live preview inside each node ([#63](https://github.com/slice-soft/ss-godot-shader-studio/issues/63)) ([#66](https://github.com/slice-soft/ss-godot-shader-studio/issues/66)) ([63039dc](https://github.com/slice-soft/ss-godot-shader-studio/commit/63039dccb3c9018401c6ecf94511cd57aa41867f))
+* **nodes:** Color Ramp and Float Curve with inline editors ([#64](https://github.com/slice-soft/ss-godot-shader-studio/issues/64)) ([#67](https://github.com/slice-soft/ss-godot-shader-studio/issues/67)) ([8e4744a](https://github.com/slice-soft/ss-godot-shader-studio/commit/8e4744aed105f4c7036fb8b0f87f861e7cec0625))
+
+
+### Bug Fixes
+
+* **compiler:** every node and connection verified, bugs fixed ([#65](https://github.com/slice-soft/ss-godot-shader-studio/issues/65)) ([#68](https://github.com/slice-soft/ss-godot-shader-studio/issues/68)) ([e072558](https://github.com/slice-soft/ss-godot-shader-studio/commit/e0725589d6d56c2e670a8fcfab349a7149fccefa))
+
 ## [0.10.0-rc.1](https://github.com/slice-soft/ss-godot-shader-studio/compare/ss_godot_shader_studio-v0.9.0...ss_godot_shader_studio-v0.10.0-rc.1) (2026-12-02)
 
 
