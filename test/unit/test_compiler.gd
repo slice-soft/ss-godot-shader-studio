@@ -390,3 +390,39 @@ func _has_code(issues: Array, code: String) -> bool:
 		if (issue as Dictionary)["code"] == code:
 			return true
 	return false
+
+
+# ---- Vector arithmetic (#44) ----
+
+func test_vector_arithmetic_nodes_are_registered() -> void:
+	var reg := Engine.get_singleton("NodeRegistry") as NodeRegistry
+	for prefix in ["vector2", "vector", "color"]:
+		for op in ["add", "subtract", "multiply", "divide", "min", "max", "scale", "mix", "clamp", "one_minus"]:
+			assert_not_null(reg.get_definition("%s/%s" % [prefix, op]), "%s/%s" % [prefix, op])
+
+
+func test_color_multiply_tints_albedo() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("spatial")
+	var a := doc.add_node("parameter/color", Vector2.ZERO)
+	var b := doc.add_node("parameter/color", Vector2(0, 100))
+	var mul := doc.add_node("vector/multiply", Vector2(200, 0))
+	var out := doc.add_node("output/spatial", Vector2(400, 0))
+	doc.get_node(a).set_property("param_name", "base")
+	doc.get_node(b).set_property("param_name", "tint")
+	doc.add_edge(a, "value", mul, "a")
+	doc.add_edge(b, "value", mul, "b")
+	doc.add_edge(mul, "result", out, "albedo")
+	var result := compiler.compile_gd(doc)
+	assert_true(result["success"], str(result["issues"]))
+	assert_contains(result["shader_code"], "vec3(base.xyz) * vec3(tint.xyz)")
+
+
+func test_vector_scale_splats_float_and_unconnected_defaults_are_valid() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("canvas_item")
+	var sc := doc.add_node("color/scale", Vector2.ZERO)
+	var out := doc.add_node("output/canvas_item", Vector2(200, 0))
+	doc.add_edge(sc, "result", out, "color")
+	var code: String = compiler.compile_gd(doc)["shader_code"]
+	assert_contains(code, "vec4(1.0) * 1.0;")
