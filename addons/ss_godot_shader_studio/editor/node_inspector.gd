@@ -106,7 +106,7 @@ func _add_body_editor(node_inst: ShaderGraphNodeInstance, key: String, value: St
 	vbox.add_child(label)
 
 	var hint := Label.new()
-	hint.text = "inputs: {a}  {b}  {c}  {d}"
+	hint.text = "inputs: {a}  {b}  {c}  {d}  (types: input_type / output_type)"
 	hint.add_theme_font_size_override("font_size", 10)
 	hint.modulate = Color(0.65, 0.65, 0.65)
 	vbox.add_child(hint)
@@ -172,7 +172,9 @@ func _add_type_picker_row(node_inst: ShaderGraphNodeInstance, key: String, value
 
 	var picker := OptionButton.new()
 	picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var types := ["float", "vec2", "vec3", "vec4", "color", "sampler2D"]
+	var types: Array = ["float", "vec2", "vec3", "vec4", "color", "sampler2D"]
+	if node_inst.get_definition_id() == SubgraphContract.CUSTOM_FUNCTION_ID:
+		types = SubgraphContract.CUSTOM_FUNCTION_TYPES
 	var normalized := SubgraphContract.normalize_type_name(value)
 	for i in types.size():
 		picker.add_item(types[i], i)

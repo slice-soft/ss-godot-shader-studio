@@ -111,6 +111,20 @@ func _math_cases() -> void:
 	_c("trig/deg2rad", {"x": 180.0}, "result", PI)
 	_c("trig/rad2deg", {"x": PI / 2.0}, "result", 90.0)
 	_c("effects/toon_ramp", {"value": 0.7, "steps": 3.0}, "result", 2.0 / 3.0)
+	_c("utility/custom_function", {"body": "{a} * {b} + 0.25", "a": 0.5, "b": 2.0}, "result", 1.25)
+	_c("utility/custom_function", {"input_type": "vec3", "output_type": "vec3",
+			"body": "{a} * 2.0 + {b}", "a": Vector3(0.1, 0.2, 0.3), "b": Vector3(0.05, 0.05, 0.05)},
+			"result", Vector3(0.25, 0.45, 0.65))
+	_c("utility/custom_function", {"input_type": "vec3", "output_type": "float",
+			"body": "length({a})", "a": Vector3(3, 0, 4)}, "result", 5.0)
+	_c("utility/custom_function", {"input_type": "vec2", "output_type": "vec4",
+			"body": "vec4({a}, {b})", "a": Vector2(0.1, 0.2), "b": Vector2(0.3, 0.4)},
+			"result", Vector4(0.1, 0.2, 0.3, 0.4))
+	# Voronoi with randomness 0 puts every point on a lattice corner: from a cell
+	# centre the nearest one is sqrt(0.5) away in 2D, sqrt(0.75) in 3D.
+	_c("noise/voronoi", {"uv": Vector2(2.5, 3.5), "scale": 1.0, "randomness": 0.0}, "distance", sqrt(0.5))
+	_c("noise/voronoi_3d", {"pos": Vector3(2.5, 3.5, 1.5), "scale": 1.0, "randomness": 0.0}, "distance", sqrt(0.75))
+	_c("noise/domain_warp", {"uv": Vector2(0.3, 0.7), "strength": 0.0}, "uv_out", Vector2(0.3, 0.7))
 	# Color Ramp / Float Curve: the GPU must agree with RampCurve's CPU sampling,
 	# which the inline editors draw.
 	var stops := "0.0,1,0,0,1;0.5,0,1,0,1;1.0,0,0,1,0.5"
@@ -378,6 +392,25 @@ func _wiring_cases() -> void:
 	_case("vertex→fragment varying", _finish(doc, fr, "result"), 0.375)
 
 
+## Presets dropped as they come (defaults only), over a 64x64 canvas.
+func _preset_cases() -> void:
+	var dir := PresetLibrary.PRESET_DIR
+	# Dissolve: nothing dissolved at amount 0, everything at amount above 1.
+	for amount in [["0.0", 1.0], ["1.5", 0.0]]:
+		var d := _doc()
+		var sg := d.add_node("utility/subgraph", Vector2.ZERO)
+		d.get_node(sg).set_properties({"subgraph_path": dir.path_join("dissolve_edge.gssubgraph"), "amount": amount[0]})
+		var st := await _stats_of(_finish(d, sg, "alpha"))
+		_check("preset Dissolve Edge alpha mean amount=%s" % amount[0], st["mean"], amount[1])
+	# [preset, output, min, max, channel]: water is judged on green, its main hue.
+	for spec in [["water_ripples", "color", 0.0, 1.0, 1], ["flame", "alpha", 0.0, 1.0, 0],
+			["hologram", "alpha", 0.0, 0.8, 0], ["flame", "color", 0.0, 1.0, 0]]:
+		var d := _doc()
+		var sg := d.add_node("utility/subgraph", Vector2.ZERO)
+		d.get_node(sg).set_property("subgraph_path", dir.path_join(spec[0] + ".gssubgraph"))
+		_expect_range("preset %s.%s" % spec.slice(0, 2), await _stats_of(_finish(d, sg, spec[1]), spec[4]), spec[2], spec[3])
+
+
 ## Nodes that only exist in 3D shaders, rendered unshaded (ALBEDO, three channels).
 func _spatial_cases() -> void:
 	await _spatial("effects/fresnel", {"normal": Vector3(0, 0, 1), "view": Vector3(0, 0, 1), "power": 5.0}, "result", 0.0)
@@ -402,6 +435,21 @@ func _statistical_cases() -> void:
 	var vor := vdoc.add_node("noise/voronoi", Vector2.ZERO)
 	var vst := await _stats_of(_finish(vdoc, vor, "distance"))
 	_expect_range("noise/voronoi.distance", vst, 0.0, 1.5)
+	for id in ["noise/ridged", "noise/domain_warp"]:
+		var d := _doc()
+		var n := d.add_node(id, Vector2.ZERO)
+		var port := "noise" if id == "noise/domain_warp" else "result"
+		_expect_range(id, await _stats_of(_finish(d, n, port)), 0.0, 1.0)
+	# 3D noise over the canvas: position built from UV (no world position in 2D).
+	var d3 := _doc()
+	var uv := d3.add_node("input/uv", Vector2.ZERO)
+	var pos := d3.add_node("swizzle/vec2_append_z", Vector2.ZERO)
+	d3.get_node(pos).set_property("z", "0.37")
+	d3.add_edge(uv, "uv", pos, "v")
+	var v3 := _node(d3, "noise/voronoi_3d", {"scale": 6.0})
+	d3.add_edge(pos, "result", v3, "pos")
+	_expect_range("noise/voronoi_3d.distance", await _stats_of(_finish(d3, v3, "distance")), 0.0, 1.5)
+	await _preset_cases()
 	for value in [0.25, 0.5, 0.75]:
 		var doc := _doc()
 		var d := _node(doc, "effects/dither", {"value": value})
@@ -454,8 +502,11 @@ func _node(doc: ShaderGraphDocument, id: String, inputs: Dictionary) -> String:
 ## Routes output `port` of `nid` to the canvas COLOR so all its components land in
 ## the pixel: floats in .r, vec2 in .rg, vec3 in .rgb, vec4/colour in .rgba.
 func _finish(doc: ShaderGraphDocument, nid: String, port: String) -> ShaderGraphDocument:
-	var def := _registry.get_definition(doc.get_node(nid).definition_id)
-	var type := TypeSystem.get_base_type(def.get_output_type(port)) if def.outputs.size() > 0 else SGSTypes.ShaderType.FLOAT
+	# Effective ports: a Custom Function's result type comes from its properties.
+	var type := SGSTypes.ShaderType.FLOAT
+	for p in SubgraphContract.get_output_ports(doc, doc.get_node(nid), _registry):
+		if p["id"] == port:
+			type = TypeSystem.get_base_type(p["type"])
 	var out := doc.add_node("output/canvas_item", Vector2.ZERO)
 	match type:
 		SGSTypes.ShaderType.FLOAT:
@@ -521,8 +572,8 @@ func _render_batch(batch: Array) -> void:
 	vp.queue_free()
 
 
-## min / max / mean / standard deviation of the red channel over 64x64 pixels.
-func _stats_of(doc: ShaderGraphDocument) -> Dictionary:
+## min / max / mean / standard deviation of one channel (red by default) over 64x64 pixels.
+func _stats_of(doc: ShaderGraphDocument, channel := 0) -> Dictionary:
 	var result := ShaderGraphCompiler.new().compile_gd(doc)
 	if not result["success"]:
 		_fail("statistical", "compile error %s" % str(result["issues"]), null)
@@ -536,7 +587,7 @@ func _stats_of(doc: ShaderGraphDocument) -> Dictionary:
 	var hi := -INF
 	for y in 64:
 		for x in 64:
-			var v := img.get_pixel(x, y).r
+			var v: float = img.get_pixel(x, y)[channel]
 			total += v
 			total_sq += v * v
 			lo = minf(lo, v)

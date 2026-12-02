@@ -377,6 +377,7 @@ func _is_dynamic_port_node(node_inst: ShaderGraphNodeInstance) -> bool:
 	if node_inst == null:
 		return false
 	return node_inst.get_definition_id() == "utility/subgraph" \
+			or node_inst.get_definition_id() == "utility/custom_function" \
 			or node_inst.get_definition_id() == "subgraph/input" \
 			or node_inst.get_definition_id() == "subgraph/output"
 
@@ -909,6 +910,9 @@ func apply_port_defaults(node_inst: ShaderGraphNodeInstance) -> void:
 	if def_id == "utility/custom_function":
 		if node_inst.get_property("body") == null:
 			node_inst.set_property("body", "0.0")
+		for key in ["input_type", "output_type"]:
+			if node_inst.get_property(key) == null:
+				node_inst.set_property(key, "float")
 	# Subgraph: seed path so the inspector shows the picker right away.
 	if def_id == "utility/subgraph":
 		if node_inst.get_property("subgraph_path") == null:
@@ -965,6 +969,11 @@ func _unique_param_name(base: String) -> String:
 func _on_node_chosen(def_id: String, graph_pos: Vector2) -> void:
 	if _document == null:
 		return
+	# A preset is a Subgraph node pointing at one of the addon's preset files.
+	var preset_path := ""
+	if PresetLibrary.is_preset_id(def_id):
+		preset_path = PresetLibrary.path_for(def_id)
+		def_id = "utility/subgraph"
 	var node_id := _document.add_node(def_id, graph_pos)
 	var node_inst: ShaderGraphNodeInstance = _document.get_node(node_id)
 	if node_inst == null:
@@ -974,6 +983,11 @@ func _on_node_chosen(def_id: String, graph_pos: Vector2) -> void:
 		var def = registry.get_definition(def_id)
 		if def != null:
 			node_inst.set_title(def.get_display_name())
+	if not preset_path.is_empty():
+		node_inst.set_property("subgraph_path", preset_path)
+		var preset_doc := GraphSerializer.new().load(preset_path)
+		if preset_doc != null:
+			node_inst.set_title(preset_doc.get_name())
 	apply_port_defaults(node_inst)
 	_create_node_widget(node_inst)
 	graph_changed.emit()

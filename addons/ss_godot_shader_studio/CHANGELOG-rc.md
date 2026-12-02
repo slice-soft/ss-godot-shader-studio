@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.11.0-rc.2](https://github.com/slice-soft/ss-godot-shader-studio/compare/ss_godot_shader_studio-v0.11.0-rc.1...ss_godot_shader_studio-v0.11.0-rc.2) (2026-12-02)
+
+
+### Features
+
+* **editor:** presets library in the node search ([#93](https://github.com/slice-soft/ss-godot-shader-studio/issues/93)) ([#94](https://github.com/slice-soft/ss-godot-shader-studio/issues/94)) ([eda3000](https://github.com/slice-soft/ss-godot-shader-studio/commit/eda300078093b614ca89552f0a11f0ca86ebfea0))
+* **nodes:** Custom Function with vector inputs and result ([#87](https://github.com/slice-soft/ss-godot-shader-studio/issues/87)) ([#88](https://github.com/slice-soft/ss-godot-shader-studio/issues/88)) ([d1d5f31](https://github.com/slice-soft/ss-godot-shader-studio/commit/d1d5f31c97a66ff35f21934f79c43d651f690b48))
+* **nodes:** Voronoi 3D, Ridged FBM and Domain Warp noises ([#91](https://github.com/slice-soft/ss-godot-shader-studio/issues/91)) ([#92](https://github.com/slice-soft/ss-godot-shader-studio/issues/92)) ([d061dcc](https://github.com/slice-soft/ss-godot-shader-studio/commit/d061dcce647bdff80e2d7566c72c0f89c53dca1e))
+* **preview:** show sky and fog graphs in the main preview ([#85](https://github.com/slice-soft/ss-godot-shader-studio/issues/85)) ([#86](https://github.com/slice-soft/ss-godot-shader-studio/issues/86)) ([f457712](https://github.com/slice-soft/ss-godot-shader-studio/commit/f4577126700b0a72d60d3bf3f9d915ecb9b72f87))
+
+
+### Bug Fixes
+
+* **graph:** one source of truth for the document name ([#96](https://github.com/slice-soft/ss-godot-shader-studio/issues/96)) ([#97](https://github.com/slice-soft/ss-godot-shader-studio/issues/97)) ([e00dcfa](https://github.com/slice-soft/ss-godot-shader-studio/commit/e00dcfac7cfed2cb3916ef76764a2b7e686013e8))
+
+## [0.11.0-rc.1](https://github.com/slice-soft/ss-godot-shader-studio/compare/ss_godot_shader_studio-v0.10.0...ss_godot_shader_studio-v0.11.0-rc.1) (2026-12-02)
+
+
+### Features
+
+* **preview:** R/G/B/Alpha/UV views in the main preview ([#82](https://github.com/slice-soft/ss-godot-shader-studio/issues/82)) ([#83](https://github.com/slice-soft/ss-godot-shader-studio/issues/83)) ([9eefcbb](https://github.com/slice-soft/ss-godot-shader-studio/commit/9eefcbbaab2e603e61120d86d1481a70393c3ada))
+
+
+### Bug Fixes
+
+* **validation:** each output node may appear once per graph ([#80](https://github.com/slice-soft/ss-godot-shader-studio/issues/80)) ([#81](https://github.com/slice-soft/ss-godot-shader-studio/issues/81)) ([d8ed3d3](https://github.com/slice-soft/ss-godot-shader-studio/commit/d8ed3d32cca889763d9fbcd65cb0d4d0f2e560d3))
+
 ## [0.10.0-rc.2](https://github.com/slice-soft/ss-godot-shader-studio/compare/ss_godot_shader_studio-v0.10.0-rc.1...ss_godot_shader_studio-v0.10.0-rc.2) (2026-12-02)
 
 

@@ -35,8 +35,18 @@ const _MAX_DIST: float     = 8.0
 enum PreviewMeshType { CAPSULE, SPHERE, BOX, PLANE, TORUS, CYLINDER }
 var _mesh_type: PreviewMeshType = PreviewMeshType.CAPSULE
 
+# Sky / fog previews: the graph becomes the preview world's sky, or the material
+# of a fog volume around the mesh.
+var _world_env: WorldEnvironment = null
+var _fog_volume: FogVolume = null
+var _notice: Label = null
+var _neutral_material: StandardMaterial3D = null
+const FOG_NEEDS_FORWARD_PLUS := "Fog preview needs the Forward+ renderer (volumetric fog)."
+
 # Toolbar buttons
 var _toolbar: HBoxContainer = null
+var _mode_dropdown: OptionButton = null
+const MODE_LABELS := ["Full", "R", "G", "B", "Alpha", "UV"]
 
 
 func _ready() -> void:
@@ -70,7 +80,79 @@ func _ready() -> void:
 	_color_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_viewport_2d.add_child(_color_rect)
 
+	_build_environment()
 	_build_toolbar()
+
+
+func _build_environment() -> void:
+	# Own 3D world: the sky and fog set up here must never touch the edited scene.
+	($SubViewport as SubViewport).own_world_3d = true
+	_world_env = WorldEnvironment.new()
+	_world_env.environment = Environment.new()
+	_node3d.add_child(_world_env)
+	_fog_volume = FogVolume.new()
+	_fog_volume.size = Vector3(2.4, 2.4, 2.4)
+	_fog_volume.visible = false
+	_node3d.add_child(_fog_volume)
+	_neutral_material = StandardMaterial3D.new()
+	_neutral_material.albedo_color = Color(0.8, 0.8, 0.8)
+	_neutral_material.metallic = 0.6
+	_neutral_material.roughness = 0.25
+	_notice = Label.new()
+	_notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_notice.custom_minimum_size = Vector2(220, 0)
+	_notice.visible = false
+	add_child(_notice)
+	_reset_environment()
+
+
+## Plain background, no sky shader, no fog: what spatial and 2D previews use.
+func _reset_environment() -> void:
+	var env := _world_env.environment
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.sky = null
+	env.volumetric_fog_enabled = false
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_BG
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
+	_fog_volume.visible = false
+	_fog_volume.material = null
+	_notice.visible = false
+
+
+func _show_sky(shader: Shader) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	var sky := Sky.new()
+	sky.sky_material = mat
+	var env := _world_env.environment
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	# A shiny neutral mesh shows the sky's lighting and reflections.
+	_mesh.material_override = _neutral_material
+
+
+func _show_fog(shader: Shader) -> void:
+	var env := _world_env.environment
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.18, 0.2, 0.24)
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.0  # only the volume adds fog
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	_fog_volume.material = mat
+	_fog_volume.visible = true
+	_mesh.material_override = _neutral_material
+	if not fog_is_supported():
+		_notice.text = FOG_NEEDS_FORWARD_PLUS
+		_notice.visible = true
+
+
+static func fog_is_supported() -> bool:
+	return str(ProjectSettings.get_setting("rendering/renderer/rendering_method", "forward_plus")) == "forward_plus"
 
 
 func _build_toolbar() -> void:
@@ -89,6 +171,16 @@ func _build_toolbar() -> void:
 	dropdown.selected = 0
 	dropdown.item_selected.connect(func(idx: int) -> void: set_preview_mesh_type(idx as PreviewMeshType))
 	_toolbar.add_child(dropdown)
+
+	_mode_dropdown = OptionButton.new()
+	_mode_dropdown.custom_minimum_size = Vector2(90, 32)
+	_mode_dropdown.add_theme_font_size_override("font_size", 14)
+	_mode_dropdown.tooltip_text = "Show the full result, one channel, the alpha or the UVs"
+	for label in MODE_LABELS:
+		_mode_dropdown.add_item(label)
+	_mode_dropdown.selected = _mode
+	_mode_dropdown.item_selected.connect(func(idx: int) -> void: set_preview_mode(idx as PreviewMode))
+	_toolbar.add_child(_mode_dropdown)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -155,11 +247,18 @@ func apply_texture_uniforms(textures: Dictionary) -> void:
 
 func set_preview_mode(mode: PreviewMode) -> void:
 	_mode = mode
+	if _mode_dropdown != null and _mode_dropdown.selected != mode:
+		_mode_dropdown.selected = mode
 	if not _last_shader_code.is_empty():
 		_apply_with_mode(_last_shader_code, _mode)
 
 
+func get_preview_mode() -> PreviewMode:
+	return _mode
+
+
 func _apply_with_mode(shader_code: String, mode: PreviewMode) -> void:
+	_reset_environment()
 	if shader_code.is_empty():
 		_mesh.material_override = null
 		if _color_rect:
@@ -170,13 +269,15 @@ func _apply_with_mode(shader_code: String, mode: PreviewMode) -> void:
 
 	var is_2d := (shader_code.contains("shader_type canvas_item")
 			or shader_code.contains("shader_type particles"))
-	var is_unsupported := (shader_code.contains("shader_type sky")
-			or shader_code.contains("shader_type fog"))
-
-	if is_unsupported:
-		# Sky and fog require a full scene setup — skip preview silently.
-		_node3d.visible = false
+	if shader_code.contains("shader_type sky") or shader_code.contains("shader_type fog"):
+		_node3d.visible = true
 		_container_2d.visible = false
+		var world_shader := Shader.new()
+		world_shader.code = shader_code
+		if shader_code.contains("shader_type sky"):
+			_show_sky(world_shader)
+		else:
+			_show_fog(world_shader)
 		return
 
 	if is_2d:
@@ -185,14 +286,14 @@ func _apply_with_mode(shader_code: String, mode: PreviewMode) -> void:
 		_container_2d.visible = true
 		_bg_rect.texture = ($SubViewport as SubViewport).get_texture()
 		var shader := Shader.new()
-		shader.code = shader_code
+		shader.code = wrap_with_mode(shader_code, mode)
 		var mat := ShaderMaterial.new()
 		mat.shader = shader
 		_color_rect.material = mat
 	else:
 		_node3d.visible = true
 		_container_2d.visible = false
-		var display_code := _wrap_with_mode(shader_code, mode)
+		var display_code := wrap_with_mode(shader_code, mode)
 		var shader := Shader.new()
 		shader.code = display_code
 		var mat := ShaderMaterial.new()
@@ -200,36 +301,61 @@ func _apply_with_mode(shader_code: String, mode: PreviewMode) -> void:
 		_mesh.material_override = mat
 
 
-## Wraps the compiled shader with a visualization overlay for channel/UV debug.
-func _wrap_with_mode(code: String, mode: PreviewMode) -> String:
+## The compiled shader rewritten to show one aspect of its result:
+##   R / G / B   that channel as grey      Alpha   the alpha as grey
+##   UV          the mesh/sprite UVs as red/green
+## The view is added at the end of fragment(), so vertex() and every node still
+## run; 3D views are unshaded so lighting does not change the value shown.
+## Shaders without a fragment() (sky, fog, particles) are returned unchanged.
+static func wrap_with_mode(code: String, mode: PreviewMode) -> String:
+	if mode == PreviewMode.FULL:
+		return code
+	var spatial := code.contains("shader_type spatial;")
+	var canvas := code.contains("shader_type canvas_item;")
+	if not spatial and not canvas:
+		return code
+	var line := ""
 	match mode:
-		PreviewMode.CHANNEL_R: return _channel_overlay(code, "r")
-		PreviewMode.CHANNEL_G: return _channel_overlay(code, "g")
-		PreviewMode.CHANNEL_B: return _channel_overlay(code, "b")
-		PreviewMode.ALPHA:     return _channel_overlay(code, "a")
-		PreviewMode.UV:        return _uv_overlay()
-		_:                     return code
+		PreviewMode.CHANNEL_R, PreviewMode.CHANNEL_G, PreviewMode.CHANNEL_B:
+			var c: String = ["r", "g", "b"][mode - PreviewMode.CHANNEL_R]
+			line = "ALBEDO = vec3(ALBEDO.%s);" % c if spatial else "COLOR = vec4(vec3(COLOR.%s), 1.0);" % c
+		PreviewMode.ALPHA:
+			line = "ALBEDO = vec3(ALPHA);\n\tALPHA = 1.0;" if spatial else "COLOR = vec4(vec3(COLOR.a), 1.0);"
+		PreviewMode.UV:
+			line = "ALBEDO = vec3(UV, 0.0);" if spatial else "COLOR = vec4(UV, 0.0, 1.0);"
+	var out := _inject_at_fragment_end(code, "\t// preview: %s\n\t%s\n" % [MODE_LABELS[mode], line])
+	if spatial and out != code:
+		out = _add_render_mode(out, "unshaded")
+	return out
 
 
-func _channel_overlay(original_code: String, channel: String) -> String:
-	# Appends a greyscale remap of the chosen ALBEDO channel before the
-	# closing brace of fragment() — works for spatial shaders only.
-	if not original_code.contains("void fragment()"):
-		return original_code
-	var close := original_code.rfind("}")
-	if close < 0:
-		return original_code
-	var injection := "\n\t// channel viz: %s\n\tALBEDO = vec3(ALBEDO.%s);" % [channel, channel]
-	return original_code.substr(0, close) + injection + "\n" + original_code.substr(close)
+## Inserts `text` just before the closing brace of fragment() ("" when absent).
+static func _inject_at_fragment_end(code: String, text: String) -> String:
+	var start := code.find("void fragment()")
+	if start < 0:
+		return code
+	var open := code.find("{", start)
+	if open < 0:
+		return code
+	var depth := 0
+	for i in range(open, code.length()):
+		var ch := code[i]
+		if ch == "{":
+			depth += 1
+		elif ch == "}":
+			depth -= 1
+			if depth == 0:
+				return code.substr(0, i) + text + code.substr(i)
+	return code
 
 
-func _uv_overlay() -> String:
-	return (
-		"// UV debug overlay\n"
-		+ "shader_type spatial;\n"
-		+ "void fragment() {\n"
-		+ "\tALBEDO = vec3(UV, 0.0);\n"
-		+ "\tROUGHNESS = 1.0;\n"
-		+ "\tMETALLIC = 0.0;\n"
-		+ "}\n"
-	)
+## Adds a render_mode line right after shader_type (Godot accepts several lines,
+## not the same mode twice).
+static func _add_render_mode(code: String, render_mode: String) -> String:
+	if RegEx.create_from_string("render_mode[^;]*\\b%s\\b" % render_mode).search(code) != null:
+		return code  # already there: Godot rejects a duplicated render mode
+	var start := code.find("shader_type ")
+	var end := code.find(";", start)
+	if start < 0 or end < 0:
+		return code
+	return code.substr(0, end + 1) + "\nrender_mode %s;" % render_mode + code.substr(end + 1)

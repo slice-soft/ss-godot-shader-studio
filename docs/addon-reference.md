@@ -35,10 +35,6 @@ Cuando este documento contradice docs previas del repositorio, debe prevalecer e
 - Limitaciones principales:
   - no hay backend C++ ni toolchain nativo requerido
   - `parameters`, `subgraph_refs` y `preview_enabled` del formato siguen sin uso; `stage_config` solo filtra la busqueda de nodos
-  - no se exige un unico nodo output por grafo
-  - el preview grande no tiene UI para los modos R/G/B/Alpha/UV, ni preview para `sky`/`fog`
-  - `utility/custom_function` solo devuelve `float`
-  - no hay tests de import plugins o del ciclo completo de `EditorPlugin`
 - Estado general del addon: funcional para el nucleo y utilizable para prototipos/controlados; todavia con deuda visible en UX, coherencia documental y seguridad de contratos publicos. Inferido.
 - Nivel de madurez aparente: beta temprana a beta media. El nucleo compila y tiene tests, pero la integracion editor/dominios aun no parece cerrada para produccion exigente sin validacion propia. Inferido.
 - Contexto de uso ideal:
@@ -178,6 +174,7 @@ No es un wrapper sobre `VisualShader`. Confirmado por `README.md` y por la imple
 | `test_port_defaults.gd` | unit tests | `test/unit/test_port_defaults.gd` | Que compila un input sin conectar (valor inline, default, builtin, cero) | Alta |
 | `test_godot_shader_parser.gd` | integration tests | `test/integration/test_godot_shader_parser.gd` | Corre `tools/verify_node_catalog.gd`: cada nodo en cada dominio/stage + grafos del proyecto por el parser de Godot | Alta |
 | `test_graph_combinations.gd` | integration tests | `test/integration/test_graph_combinations.gd` | Corre `tools/verify_graph_combinations.gd`: cada input con cada tipo (directo y por reroute), cada cruce de stage, subgrafos y miles de grafos aleatorios | Alta |
+| `test_import_plugins.gd` | integration tests | `test/integration/test_import_plugins.gd` | Importadores `.gshadergraph`/`.gssubgraph` y ciclo del `EditorPlugin` | Alta |
 | `test_node_values.gd` | integration tests (GPU) | `test/integration/test_node_values.gd` | Corre `tools/verify_node_values.gd`: renderiza nodos con entradas conocidas y compara los valores; solo con `SGS_GPU=1` | Alta |
 
 Observaciones de cobertura:
@@ -188,7 +185,7 @@ Observaciones de cobertura:
 - Requisito de ejecucion: la suite completa ahora corre en modo `--headless --editor` porque varias escenas usan clases exclusivas del editor.
 - Confirmado: `test_graph_combinations` exige que el compilador acepte exactamente las conexiones legales y que Godot acepte cada shader generado; un shader roto a proposito ("canario") prueba que el parser esta activo.
 - Confirmado: `SGS_GPU=1 godot --headless --editor --path . --script test/runner.gd` agrega la verificacion de valores en GPU (abre una ventana pequena; CI la omite).
-- Pendiente: siguen faltando tests de import plugins, del ciclo completo de `EditorPlugin` y de escenarios complejos de `custom_function`.
+- Confirmado: `test_import_plugins` cubre los dos importadores (formato, `_import` real, importer de cada grafo del proyecto) y desactivar/reactivar el plugin dentro del editor.
 
 ### 3.6 Inventario completo de definiciones de nodo de grafo
 
@@ -232,7 +229,7 @@ Listado completo por categoria:
 | Utility | `utility/reroute`, `utility/custom_function`, `utility/subgraph` |
 | Subgraph | `subgraph/input`, `subgraph/output` |
 | Effects | `effects/fresnel`, `effects/normal_blend`, `effects/toon_ramp`, `effects/value_noise`, `effects/triplanar`, `effects/dither`, `effects/dissolve` |
-| Noise | `noise/gradient`, `noise/fbm`, `noise/gradient_3d`, `noise/fbm_3d`, `noise/voronoi` |
+| Noise | `noise/gradient`, `noise/fbm`, `noise/gradient_3d`, `noise/fbm_3d`, `noise/voronoi`, `noise/voronoi_3d`, `noise/ridged`, `noise/domain_warp` |
 | Samplers | `sampler/screen`, `sampler/depth`, `sampler/normal_roughness`, `sampler/canvas_texture`, `screen/linear_depth` |
 | Filters | `filter/blur`, `filter/kuwahara` |
 | Edge Detection | `edge/sobel`, `edge/depth`, `edge/normal`, `edge/sprite_outline` |
@@ -430,6 +427,23 @@ Piensa el addon como cuatro niveles:
 - El sistema vigila cambios de los subgrafos referenciados, refresca puertos y elimina edges que ya no correspondan al contrato vigente. Confirmado.
 - Compatibilidad legacy: si un subgrafo antiguo quedo guardado con extension `.gshadergraph`, el loader intenta resolverlo y seguir compilando, aunque el flujo normal de guardado ya fuerza `.gssubgraph`. Confirmado.
 
+### 6.8.1 Presets
+
+Efectos listos incluidos en el addon (`addons/ss_godot_shader_studio/presets/*.gssubgraph`, generados por `tools/generate_presets.gd`). Aparecen en la busqueda de nodos bajo **Presets** (solo en los dominios donde funcionan) y se insertan como un nodo Subgraph con entradas con nombre. Cada entrada tiene `default_value`, asi que el preset funciona apenas se suelta; un valor escrito en el nodo o un cable lo reemplazan.
+
+| Preset | Dominios | Entradas (default) | Salidas |
+| --- | --- | --- | --- |
+| Water Ripples | spatial, canvas_item, fullscreen | uv (`UV`), time (`TIME`), scale, speed, shallow, deep | color, foam |
+| Flame | spatial, canvas_item, fullscreen | uv, time, speed, hot, cool | color, alpha |
+| Dissolve Edge | spatial, canvas_item, fullscreen | uv, amount, edge_width, edge_color, scale | alpha, emission |
+| Hologram | spatial, canvas_item, fullscreen | uv, time, color, lines, speed | color, alpha |
+| Fresnel Rim | spatial | normal (`NORMAL`), view (`VIEW`), power, color | emission, rim |
+| Toon Light | spatial | normal (`NORMAL`), light_dir (espacio de vista), steps, lit, shadow | color, light |
+
+![Presets](img/presets.jpg)
+
+Un `subgraph/input` acepta `default_value` (literal GLSL o builtin como `UV`/`TIME`): se usa cuando el nodo Subgraph no tiene cable ni valor escrito en esa entrada.
+
 ### 6.9 Editor-time vs runtime
 
 - Editor-time: authoring, serializacion, preview, validacion y compilacion.
@@ -490,13 +504,12 @@ Cada definicion comparte estas reglas base:
 
 - Proposito: permitir una expresion GLSL inline.
 - Propiedad clave: `body`.
-- Lo que hace: `IRBuilder` envuelve el body como `float {result} = <body>;`.
+- Lo que hace: `IRBuilder` envuelve el body como `<output_type> {result} = <body>;`. `input_type` y `output_type` (`float`, `vec2`, `vec3`, `vec4`, `color`; por defecto `float`) definen el tipo de las cuatro entradas y del resultado, y se eligen en el inspector.
 - Lo que no hace:
   - no permite declarar multiples outputs
-  - no cambia el tipo de salida: siempre `float`
   - no valida sintaxis GLSL
 - Uso correcto: expresiones escalares pequenas usando `{a}`, `{b}`, `{c}`, `{d}`.
-- Anti-patron: intentar escribir un bloque GLSL completo o retornar `vec3`.
+- Anti-patron: intentar escribir un bloque GLSL completo (varias sentencias).
 
 #### `utility/subgraph`, `subgraph/input`, `subgraph/output`
 
@@ -521,7 +534,7 @@ Cada definicion comparte estas reglas base:
 #### `output/*`
 
 - Son nodos terminales por dominio.
-- `ValidationEngine` exige presencia del output correspondiente al dominio, pero no exige unicidad. Confirmado.
+- `ValidationEngine` exige presencia del output correspondiente al dominio y que cada nodo output aparezca una sola vez (`E031` en las copias extra). Confirmado.
 - `ShaderEditorPanel` intercambia automaticamente el nodo output principal cuando cambia el dominio desde el dropdown. Confirmado.
 
 #### `input/screen_texture` y `input/depth_texture`
@@ -645,16 +658,16 @@ Cada definicion comparte estas reglas base:
 | `input/particles_index` | `-> float` | any/particles | indice de particula | cast de `INDEX` a float | Confirmado |
 | `input/particles_lifetime` | `-> float,float` | any/particles | lifetime y life normalizada | usa `CUSTOM.y`; semantica del life no esta documentada fuera del codigo | Confirmado |
 | `input/particles_random` | `-> float` | any/particles | valor random | usa `CUSTOM.x` | Confirmado |
-| `input/sky_eyedir` | `-> vec3` | fragment/sky | direccion del rayo | preview no soportado | Confirmado |
-| `input/sky_light_direction` | `-> vec3` | fragment/sky | direccion del sol | preview no soportado | Confirmado |
-| `input/sky_light_color` | `-> vec3` | fragment/sky | color del sol | preview no soportado | Confirmado |
-| `input/sky_light_energy` | `-> float` | fragment/sky | energia del sol | preview no soportado | Confirmado |
-| `input/sky_position` | `-> vec3` | fragment/sky | posicion de camara | preview no soportado | Confirmado |
-| `input/fog_world_position` | `-> vec3` | fragment/fog | posicion de mundo para fog | preview no soportado | Confirmado |
-| `input/fog_object_position` | `-> vec3` | fragment/fog | centro del FogVolume | preview no soportado | Confirmado (GPU) |
-| `input/fog_uvw` | `-> vec3` | fragment/fog | coordenadas 3D dentro del volumen | preview no soportado | Confirmado (GPU) |
-| `input/fog_size` | `-> vec3` | fragment/fog | tamano del volumen | preview no soportado | Confirmado (GPU) |
-| `input/fog_sdf` | `-> float` | fragment/fog | distancia firmada al borde del volumen | preview no soportado | Confirmado (GPU) |
+| `input/sky_eyedir` | `-> vec3` | fragment/sky | direccion del rayo | visible en el preview de sky/fog | Confirmado |
+| `input/sky_light_direction` | `-> vec3` | fragment/sky | direccion del sol | visible en el preview de sky/fog | Confirmado |
+| `input/sky_light_color` | `-> vec3` | fragment/sky | color del sol | visible en el preview de sky/fog | Confirmado |
+| `input/sky_light_energy` | `-> float` | fragment/sky | energia del sol | visible en el preview de sky/fog | Confirmado |
+| `input/sky_position` | `-> vec3` | fragment/sky | posicion de camara | visible en el preview de sky/fog | Confirmado |
+| `input/fog_world_position` | `-> vec3` | fragment/fog | posicion de mundo para fog | visible en el preview de sky/fog | Confirmado |
+| `input/fog_object_position` | `-> vec3` | fragment/fog | centro del FogVolume | visible en el preview de sky/fog | Confirmado (GPU) |
+| `input/fog_uvw` | `-> vec3` | fragment/fog | coordenadas 3D dentro del volumen | visible en el preview de sky/fog | Confirmado (GPU) |
+| `input/fog_size` | `-> vec3` | fragment/fog | tamano del volumen | visible en el preview de sky/fog | Confirmado (GPU) |
+| `input/fog_sdf` | `-> float` | fragment/fog | distancia firmada al borde del volumen | visible en el preview de sky/fog | Confirmado (GPU) |
 
 > `input/fog_view_direction` y `input/fog_sky_color` se eliminaron: usaban `VIEW_DIRECTION` y `SKY_COLOR`, que no existen en `shader_type fog` de Godot 4, por lo que nunca compilaban.
 
@@ -676,8 +689,8 @@ Cada definicion comparte estas reglas base:
 | `output/canvas_item` | `color,vec3,float ->` | fragment/canvas_item | salida 2D | compila como `shader_type canvas_item` | Confirmado |
 | `output/fullscreen` | `color ->` | fragment/fullscreen | postprocess/fullscreen | emite como `shader_type canvas_item` | Confirmado |
 | `output/particles` | `vec3,color,color,float ->` | fragment/particles | salida de particulas | emite en `process()`; preview real pendiente | Confirmado |
-| `output/sky` | `vec3,float,color ->` | fragment/sky | shader sky | preview no soportado | Confirmado |
-| `output/fog` | `vec3,float,vec3 ->` | fragment/fog | shader fog | preview no soportado | Confirmado |
+| `output/sky` | `vec3,float,color ->` | fragment/sky | shader sky | el preview lo usa como cielo | Confirmado |
+| `output/fog` | `vec3,float,vec3 ->` | fragment/fog | shader fog | el preview lo muestra en un FogVolume (Forward+) | Confirmado |
 
 #### Utility
 
@@ -929,7 +942,7 @@ Modos de preview internos:
 - `ALPHA`
 - `UV`
 
-Limitacion confirmada: no existe UI conectada a `set_preview_mode()`, asi que esos modos no son accesibles desde la interfaz actual.
+Los modos se eligen con el selector de la barra del preview (Full, R, G, B, Alpha, UV). Se agregan al final de `fragment()` (3D sin sombreado, 2D sobre `COLOR`); `tools/verify_node_catalog.gd` pasa cada grafo del proyecto en cada modo por el parser de Godot.
 
 ### 10.10 Integracion con filesystem/import
 
@@ -1256,14 +1269,9 @@ Debilidad confirmada:
 | `stage_config` solo filtra la busqueda de nodos | `graph_canvas.gd` lo usa para el filtro de stage; el emisor genera `light()` y varyings segun el grafo | sin impacto en la compilacion | Confirmado |
 | `parameters`, `subgraph_refs` y `preview_enabled` del documento estan inertes | se serializan pero nada los usa (el preview por nodo guarda su estado en el canvas) | formato adelantado a implementacion | Confirmado |
 | No hay DCE/optimizacion | los nodos sin uso se emiten igual | codigo generado mas largo; el compilador GPU los elimina | Confirmado |
-| `custom_function` solo devuelve `float` | `IRBuilder` envuelve el body como `float {result} = ...;` | expresiones vectoriales necesitan varios nodos | Confirmado |
-| No se fuerza unicidad de output node | el validador solo exige presencia | comportamiento ambiguo con multiples outputs | Confirmado |
-| `sky` y `fog` no tienen preview grande | `shader_preview.gd` los desactiva | menor ergonomia | Confirmado |
-| Modos `R/G/B/Alpha/UV` no tienen UI | `set_preview_mode()` nunca se llama | feature escondida/inaccesible | Confirmado |
-| No hay tests de import plugins ni del ciclo completo de `EditorPlugin` | suite actual | regresiones de integracion aun posibles fuera de panel/canvas/preview | Confirmado |
 | Preview de `particles` podria no ser representativo | el codigo lo trata como material 2D sobre `ColorRect` | requiere validacion manual | Pendiente de validacion |
 
-Resueltas y retiradas de esta tabla: varyings reales entre stages, validacion de `domain_support` (`E013`) y filtrado por dominio en la busqueda, defaults de `properties_schema`, preview dentro de cada nodo, nombres de parametros validados (`E060`/`E061`), ejemplos `.gssubgraph` (`shader_assets/subgraphs/`), descripcion de `plugin.cfg`, versiones alineadas y archivo `LICENSE`.
+Resueltas y retiradas de esta tabla: varyings reales entre stages, validacion de `domain_support` (`E013`) y filtrado por dominio en la busqueda, defaults de `properties_schema`, preview dentro de cada nodo, nombres de parametros validados (`E060`/`E061`), un solo nodo de cada output (`E031`), `custom_function` con tipos `float`..`vec4`, tests de import plugins y del ciclo del `EditorPlugin`, selector de modos R/G/B/Alpha/UV en el preview, preview de `sky` (cielo del mundo del preview) y `fog` (FogVolume, requiere Forward+), ejemplos `.gssubgraph` (`shader_assets/subgraphs/`), descripcion de `plugin.cfg`, versiones alineadas y archivo `LICENSE`.
 
 ## 16. Buenas practicas recomendadas
 

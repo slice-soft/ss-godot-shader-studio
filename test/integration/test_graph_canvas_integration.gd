@@ -386,3 +386,47 @@ func test_new_parameters_get_unique_names() -> void:
 	for n in doc.get_all_nodes():
 		names.append(str((n as ShaderGraphNodeInstance).get_property("param_name")))
 	assert_eq(names, ["float_param", "float_param_2", "color_param"])
+
+
+func test_custom_function_ports_follow_its_types() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("canvas_item")
+	_canvas.load_document(doc)
+	_canvas._on_node_chosen("utility/custom_function", Vector2.ZERO)
+	var n := doc.get_all_nodes()[0] as ShaderGraphNodeInstance
+	assert_eq(str(n.get_property("input_type")), "float", "types are seeded so the inspector shows them")
+	assert_eq(str(n.get_property("output_type")), "float")
+	n.set_property("output_type", "vec3")
+	_canvas.refresh_dynamic_ports()
+	var ports: Array = _canvas._effective_output_ports(n)
+	assert_eq(int(ports[0]["type"]), SGSTypes.ShaderType.VEC3)
+func test_presets_are_offered_and_insert_a_subgraph() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("canvas_item")
+	doc.add_node("output/canvas_item", Vector2.ZERO)
+	_canvas.load_document(doc)
+	var popup = _canvas.get_node("NodeSearchPopup")
+	popup.open_at(Vector2i.ZERO, Vector2.ZERO, _canvas._get_domain_flag(), _canvas._get_stage_flag())
+	assert_true(_tree_contains_text(popup._tree, PresetLibrary.CATEGORY))
+	assert_true(_tree_contains_text(popup._tree, "Water Ripples"))
+	assert_false(_tree_contains_text(popup._tree, "Fresnel Rim"), "3D-only presets are hidden in 2D")
+
+	var chosen := {"id": ""}
+	popup.node_chosen.connect(func(def_id: String, _pos: Vector2) -> void: chosen["id"] = def_id)
+	popup._refresh_tree("flame")
+	var enter := InputEventKey.new()
+	enter.pressed = true
+	enter.keycode = KEY_ENTER
+	popup._on_search_key(enter)
+	assert_true(PresetLibrary.is_preset_id(chosen["id"]))
+
+	_canvas._on_node_chosen(chosen["id"], Vector2(200, 0))
+	var inserted: ShaderGraphNodeInstance = null
+	for n in doc.get_all_nodes():
+		if (n as ShaderGraphNodeInstance).definition_id == "utility/subgraph":
+			inserted = n
+	assert_not_null(inserted, "a Subgraph node is placed")
+	assert_eq(inserted.get_title(), "Flame")
+	assert_eq(str(inserted.get_property("subgraph_path")), PresetLibrary.path_for(chosen["id"]))
+	var outs: Array = _canvas._effective_output_ports(inserted)
+	assert_eq(outs.map(func(p): return p["id"]), ["color", "alpha"])

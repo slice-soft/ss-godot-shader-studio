@@ -5,6 +5,30 @@ const SUPPORTED_TYPE_NAMES := ["float", "vec2", "vec3", "vec4", "color", "sample
 
 static var _cache: Dictionary = {}
 
+const CUSTOM_FUNCTION_ID := "utility/custom_function"
+## Types a Custom Function's inputs/outputs may take (no samplers: the body is an
+## expression and GLSL has no local sampler variables).
+const CUSTOM_FUNCTION_TYPES := ["float", "vec2", "vec3", "vec4", "color"]
+
+
+## The type ("float", "vec3"...) a Custom Function uses for its inputs (`inputs`
+## true, property input_type) or its result (property output_type).
+static func custom_function_type(node: ShaderGraphNodeInstance, inputs: bool) -> String:
+	var raw = node.get_property("input_type" if inputs else "output_type")
+	var t := normalize_type_name(str(raw) if raw != null else "")
+	return t if CUSTOM_FUNCTION_TYPES.has(t) else "float"
+
+
+static func _typed_ports(registry: NodeRegistry, node: ShaderGraphNodeInstance, inputs: bool) -> Array:
+	var def := registry.get_definition(CUSTOM_FUNCTION_ID) if registry != null else null
+	if def == null:
+		return []
+	var ports: Array = (def.inputs if inputs else def.outputs).duplicate(true)
+	var t := type_name_to_enum(custom_function_type(node, inputs))
+	for p in ports:
+		p["type"] = t
+	return ports
+
 
 static func get_input_ports(
 		doc: ShaderGraphDocument,
@@ -18,6 +42,8 @@ static func get_input_ports(
 			return [_make_value_port("value", _display_name(node, false), get_output_port_type(node))]
 		"utility/subgraph":
 			return load_contract_from_path(_subgraph_path_of(node)).get("inputs", []).duplicate(true)
+		CUSTOM_FUNCTION_ID:
+			return _typed_ports(registry, node, true)
 		_:
 			var def := registry.get_definition(node.get_definition_id()) if registry != null else null
 			return def.inputs.duplicate(true) if def != null else []
@@ -35,6 +61,8 @@ static func get_output_ports(
 			return [_make_value_port("value", _display_name(node, true), get_input_port_type(node))]
 		"utility/subgraph":
 			return load_contract_from_path(_subgraph_path_of(node)).get("outputs", []).duplicate(true)
+		CUSTOM_FUNCTION_ID:
+			return _typed_ports(registry, node, false)
 		_:
 			var def := registry.get_definition(node.get_definition_id()) if registry != null else null
 			return def.outputs.duplicate(true) if def != null else []

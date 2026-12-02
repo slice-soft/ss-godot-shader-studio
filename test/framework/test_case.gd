@@ -8,6 +8,13 @@ var _pass_count: int = 0
 var _fail_count: int = 0
 var _current_test: String = ""
 
+## Set by the runner (test/framework/script_error_catcher.gd) when Godot has a
+## Logger API; null otherwise, and script errors then go unnoticed as before.
+static var script_errors: Object = null
+
+## When true, failures are counted but not printed (the framework's own tests).
+var quiet := false
+
 
 # Called once before the entire suite.
 func before_all():
@@ -33,7 +40,10 @@ func run_all() -> void:
 	_pass_count = 0
 	_fail_count = 0
 
+	_current_test = "before_all"
+	_drain_script_errors()
 	await before_all()
+	_drain_script_errors()
 
 	var methods: Array[String] = []
 	for m in get_method_list():
@@ -45,10 +55,25 @@ func run_all() -> void:
 	for method_name in methods:
 		_current_test = method_name
 		await setup()
+		_drain_script_errors()
 		await call(method_name)
+		_drain_script_errors()
 		await teardown()
+		_drain_script_errors()
 
+	_current_test = "after_all"
 	await after_all()
+	_drain_script_errors()
+
+
+## A script error aborts the function that raised it without any assertion
+## failing: count each one as a failure of the current step.
+func _drain_script_errors() -> void:
+	if script_errors == null:
+		return
+	for e in script_errors.take():
+		_fail_count += 1
+		_report_fail("script error: " + str(e), "")
 
 
 func get_pass_count() -> int:
@@ -148,6 +173,8 @@ func assert_array_has(arr: Array, value, msg: String = "") -> void:
 # ---- Internal helpers ----
 
 func _report_fail(detail: String, user_msg: String) -> void:
+	if quiet:
+		return
 	var info := "[FAIL] %s::%s — %s" % [suite_name(), _current_test, detail]
 	if not user_msg.is_empty():
 		info += " | %s" % user_msg

@@ -9,6 +9,10 @@
 ##           accepts; incompatible ones must be rejected with E010.
 ##   stages  every source type produced in the vertex stage and read in fragment
 ##           and light (varyings), per domain.
+##   custom  Custom Function with every input and output type, fed and consumed
+##           by real nodes.
+##   presets every preset of the library, dropped unwired into each domain it is
+##           offered in, every output consumed.
 ##   shadow  a parameter named after every identifier a node's helper functions
 ##           declare (Godot rejects any name clash with a uniform).
 ##   subgraphs  subgraphs (with inner reroutes, nesting and helper nodes) consumed
@@ -90,6 +94,10 @@ func _initialize() -> void:
 		_sweep_subgraphs()
 	if only.is_empty() or only == "shadow":
 		_sweep_shadowing()
+	if only.is_empty() or only == "custom":
+		_sweep_custom_function()
+	if only.is_empty() or only == "presets":
+		_sweep_presets()
 	if only.is_empty() or only == "fuzz":
 		_write_subgraphs()
 		var count := int(OS.get_environment("SGS_FUZZ")) if OS.get_environment("SGS_FUZZ").is_valid_int() else 400
@@ -256,6 +264,8 @@ func _random_graph(rng: RandomNumberGenerator, domain: String) -> ShaderGraphDoc
 		# Repeat an earlier node now and then: duplicates must not collide.
 		if not created.is_empty() and rng.randf() < 0.15:
 			id = (created[rng.randi() % created.size()][1] as ShaderNodeDefinition).id
+		if id.begins_with("output/") and not _find(doc, id).is_empty():
+			continue  # one of each output node per graph (E031)
 		var def := _registry.get_definition(id)
 		var nid := doc.add_node(id, Vector2(i * 150, 0))
 		if rng.randf() < 0.25:
@@ -320,6 +330,66 @@ func _connect_random(rng: RandomNumberGenerator, doc: ShaderGraphDocument,
 		doc.add_edge(r, "out", to_id, port["id"])
 	else:
 		doc.add_edge(pick[0], pick[1], to_id, port["id"])
+
+
+# ---------------------------------------------------------------------------
+# Sweep: Custom Function with every input/output type
+# ---------------------------------------------------------------------------
+
+func _sweep_custom_function() -> void:
+	for in_t in SubgraphContract.CUSTOM_FUNCTION_TYPES:
+		for out_t in SubgraphContract.CUSTOM_FUNCTION_TYPES:
+			for domain in ["spatial", "canvas_item"]:
+				var doc := _new_doc(domain)
+				var cf := doc.add_node("utility/custom_function", Vector2(300, 0))
+				var n := doc.get_node(cf)
+				n.set_property("input_type", in_t)
+				n.set_property("output_type", out_t)
+				# A body of the output type built from inputs of the input type.
+				var glsl_out := TypeSystem.type_to_glsl(SubgraphContract.type_name_to_enum(out_t))
+				var arg := "({a} + {b}) * 0.5"
+				var body := ("%s(%s)" % [glsl_out, arg]) if in_t == out_t or TypeSystem.type_to_glsl(SubgraphContract.type_name_to_enum(in_t)) == "float" \
+						else "%s(length(%s))" % [glsl_out, arg]
+				n.set_property("body", body)
+				var src := _add_source(doc, _producer(SubgraphContract.type_name_to_enum(in_t), domain), 0)
+				doc.add_edge(src, "value", cf, "a")
+				# Consume the result with a node of exactly that type.
+				var sink := _pass_through(SubgraphContract.type_name_to_enum(out_t))
+				var k := doc.add_node(sink, Vector2(500, 0))
+				doc.add_edge(cf, "result", k, _registry.get_definition(sink).inputs[0]["id"])
+				var what := "custom in=%s out=%s [%s]" % [in_t, out_t, domain]
+				var result := ShaderGraphCompiler.new().compile_gd(doc)
+				if result["success"]:
+					_submit(what, result["shader_code"])
+				else:
+					_bug("custom-rejected", what, _codes(result))
+# Sweep: preset library
+# ---------------------------------------------------------------------------
+
+func _sweep_presets() -> void:
+	var presets := PresetLibrary.list(true)
+	if presets.is_empty():
+		_bug("no-presets", "PresetLibrary found nothing in %s" % PresetLibrary.PRESET_DIR)
+	for p in presets:
+		for domain in _DOMAINS:
+			if (int(p["domains"]) & int(_DOMAIN_FLAGS[domain])) == 0:
+				continue
+			var doc := _new_doc(domain)
+			var sg := doc.add_node("utility/subgraph", Vector2(300, 0))
+			doc.get_node(sg).set_property("subgraph_path", p["path"])
+			var contract := SubgraphContract.load_contract_from_path(p["path"])
+			var y := 0
+			for port in contract.get("outputs", []):
+				var sink := _pass_through(int(port["type"]))
+				var k := doc.add_node(sink, Vector2(600, y * 100))
+				doc.add_edge(sg, port["id"], k, _registry.get_definition(sink).inputs[0]["id"])
+				y += 1
+			var what := "preset %s [%s]" % [p["name"], domain]
+			var result := ShaderGraphCompiler.new().compile_gd(doc)
+			if result["success"]:
+				_submit(what, result["shader_code"])
+			else:
+				_bug("preset-rejected", what, _codes(result))
 
 
 # ---------------------------------------------------------------------------

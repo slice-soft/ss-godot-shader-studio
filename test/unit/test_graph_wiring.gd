@@ -388,3 +388,114 @@ func test_parameter_may_share_a_name_with_helper_internals() -> void:
 	assert_contains(code, "uniform sampler2D tex;")
 	assert_contains(code, "_sgs_blur(sampler2D _sgsl_tex", "the helper's own names step aside")
 	assert_contains(code, "_sgs_blur(tex, ", "the call still passes the uniform")
+
+
+# ---------------------------------------------------------------------------
+# Output nodes
+# ---------------------------------------------------------------------------
+
+func test_each_output_node_appears_once() -> void:
+	var doc := _doc("spatial")   # already has one output/spatial
+	var extra := doc.add_node("output/spatial", Vector2(900, 300))
+	var result := validator.validate(doc, registry)
+	assert_false(result["success"])
+	assert_true(_has(result["issues"], "E031", extra), "the extra copy is the one flagged")
+	var flagged := 0
+	for issue in result["issues"]:
+		if issue["code"] == "E031":
+			flagged += 1
+	assert_eq(flagged, 1, "the first output stays valid")
+
+
+func test_different_output_nodes_can_coexist() -> void:
+	var doc := _doc("spatial")
+	doc.add_node("output/vertex_offset", Vector2(900, 300))
+	var result := validator.validate(doc, registry)
+	assert_false(_has_code(result["issues"], "E031"))
+	var twice := _doc("spatial")
+	twice.add_node("output/vertex_offset", Vector2(900, 300))
+	var dup := twice.add_node("output/vertex_offset", Vector2(900, 400))
+	assert_true(_has(validator.validate(twice, registry)["issues"], "E031", dup))
+
+
+func _has_code(issues: Array, code: String) -> bool:
+	for issue in issues:
+		if issue["code"] == code:
+			return true
+	return false
+
+
+# ---------------------------------------------------------------------------
+# Custom Function types
+# ---------------------------------------------------------------------------
+
+func test_custom_function_defaults_to_float() -> void:
+	var doc := _doc("canvas_item")
+	var cf := doc.add_node("utility/custom_function", Vector2.ZERO)
+	doc.get_node(cf).set_property("body", "{a} + 1.0")
+	var sn := doc.add_node("trig/sin", Vector2(200, 0))
+	doc.add_edge(cf, "result", sn, "x")
+	assert_contains(_compile(doc), "float _t0 = 0.0 + 1.0;", "old graphs without types keep compiling the same")
+
+
+func test_custom_function_takes_and_returns_vectors() -> void:
+	var doc := _doc("canvas_item")
+	var v := _param(doc, "parameter/vec3", "dir")
+	var cf := doc.add_node("utility/custom_function", Vector2(200, 0))
+	var n := doc.get_node(cf)
+	n.set_property("input_type", "vec3")
+	n.set_property("output_type", "vec3")
+	n.set_property("body", "normalize({a}) * 0.5")
+	doc.add_edge(v, "value", cf, "a")
+	var om := doc.add_node("vector/one_minus", Vector2(400, 0))
+	doc.add_edge(cf, "result", om, "v")
+	var code := _compile(doc)
+	assert_contains(code, "vec3 _t0 = normalize(dir) * 0.5;")
+	var ports := SubgraphContract.get_output_ports(doc, n, registry)
+	assert_eq(int(ports[0]["type"]), SGSTypes.ShaderType.VEC3)
+
+
+func test_custom_function_types_are_checked() -> void:
+	var doc := _doc("canvas_item")
+	var cf := doc.add_node("utility/custom_function", Vector2.ZERO)
+	doc.get_node(cf).set_property("output_type", "vec2")
+	var om := doc.add_node("vector/one_minus", Vector2(200, 0))
+	doc.add_edge(cf, "result", om, "v")   # vec2 → vec3: incompatible
+	assert_true(_has(validator.validate(doc, registry)["issues"], "E010", om))
+	doc.get_node(cf).set_property("output_type", "sampler2D")
+	assert_eq(SubgraphContract.custom_function_type(doc.get_node(cf), false), "float",
+			"samplers are not offered: an expression cannot produce one")
+# Subgraph input defaults and presets
+# ---------------------------------------------------------------------------
+
+func test_subgraph_input_default_value_applies_when_unwired() -> void:
+	var sub := ShaderGraphDocument.new()
+	sub.set_shader_domain("subgraph")
+	var i := _sg_port(sub, "subgraph/input", "x", Vector2.ZERO)
+	sub.get_node(i).set_property("default_value", "0.75")
+	var om := sub.add_node("math/one_minus", Vector2(200, 0))
+	var o := _sg_port(sub, "subgraph/output", "y", Vector2(400, 0))
+	sub.add_edge(i, "value", om, "x")
+	sub.add_edge(om, "result", o, "value")
+	var path := _TMP_DIR.path_join("with_default.gssubgraph")
+	GraphSerializer.new().save(sub, path)
+	var doc := _doc("canvas_item")
+	var sg := _subgraph(doc, path)
+	var sn := doc.add_node("trig/sin", Vector2(400, 0))
+	doc.add_edge(sg, "y", sn, "x")
+	assert_contains(_compile(doc), "= 0.75;", "the input's own default")
+	doc.get_node(sg).set_property("x", "0.1")
+	assert_contains(_compile(doc), "= 0.1;", "a value typed on the Subgraph node wins")
+
+
+func test_every_preset_lists_with_name_and_domains() -> void:
+	var presets := PresetLibrary.list(true)
+	assert_eq(presets.size(), 6)
+	for p in presets:
+		assert_false(str(p["name"]).is_empty(), str(p["path"]))
+		assert_true(int(p["domains"]) & SGSTypes.DOMAIN_SPATIAL != 0, "%s works in 3D" % p["name"])
+		var contract := SubgraphContract.load_contract_from_path(p["path"])
+		assert_true(contract.get("valid", false), str(p["path"]))
+		assert_true(contract["outputs"].size() > 0)
+	assert_eq(PresetLibrary.search("fire", SGSTypes.DOMAIN_CANVAS_ITEM).map(func(p): return p["name"]), ["Flame"])
+	assert_eq(PresetLibrary.search("rim", SGSTypes.DOMAIN_CANVAS_ITEM).size(), 0, "3D-only")

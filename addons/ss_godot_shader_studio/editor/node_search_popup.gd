@@ -5,6 +5,7 @@ signal node_chosen(def_id: String, graph_pos: Vector2)
 
 var _graph_pos: Vector2
 var _item_to_def: Dictionary = {}
+var _item_to_preset: Dictionary = {}
 var _domain_filter: int = SGSTypes.DOMAIN_ALL
 var _stage_filter: int  = SGSTypes.STAGE_ANY
 
@@ -33,6 +34,7 @@ func open_at(screen_pos: Vector2i, graph_pos: Vector2,
 func _refresh_tree(query: String) -> void:
 	_tree.clear()
 	_item_to_def.clear()
+	_item_to_preset.clear()
 	var registry = Engine.get_singleton("NodeRegistry")
 	if registry == null:
 		return
@@ -67,6 +69,19 @@ func _refresh_tree(query: String) -> void:
 			var node_item := _tree.create_item(cat_item)
 			node_item.set_text(0, "  " + def.get_display_name())
 			_item_to_def[node_item] = def
+
+	# Ready-made effects (subgraphs shipped with the addon), last.
+	var presets: Array = PresetLibrary.search(query, _domain_filter)
+	if not presets.is_empty():
+		var preset_cat := _tree.create_item(root)
+		preset_cat.set_text(0, PresetLibrary.CATEGORY)
+		preset_cat.set_selectable(0, false)
+		preset_cat.set_collapsed(not searching)
+		for p in presets:
+			var item := _tree.create_item(preset_cat)
+			item.set_text(0, "  " + str(p["name"]))
+			item.set_tooltip_text(0, str(p["description"]))
+			_item_to_preset[item] = p
 
 	# Auto-select first node when searching
 	if searching:
@@ -114,7 +129,13 @@ func _try_activate_selected() -> void:
 	var item := _tree.get_selected()
 	if item == null:
 		item = _first_result_item()
-	if item == null or not _item_to_def.has(item):
+	if item == null:
+		return
+	if _item_to_preset.has(item):
+		hide()
+		node_chosen.emit(str(_item_to_preset[item]["id"]), _graph_pos)
+		return
+	if not _item_to_def.has(item):
 		return
 	var def = _item_to_def[item]
 	hide()

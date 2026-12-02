@@ -3,7 +3,6 @@ class_name ShaderGraphDocument
 extends Resource
 
 var uuid: String = ""
-var name: String = "Untitled"
 var format_version: int = 1
 var shader_domain: String = "spatial"
 var stage_config: Dictionary = {"has_vertex": true, "has_fragment": true, "has_light": false}
@@ -21,10 +20,16 @@ var _edge_counter: int = 0
 var _frame_counter: int = 0
 
 
+## The graph's display name is Resource.resource_name, read and written with the
+## inherited get_name()/set_name(); it is what the serializer saves. (A separate
+## `name` variable used to shadow it, so typed and untyped calls disagreed.)
+func _init() -> void:
+	resource_name = "Untitled"
+
+
 # ---- Identity accessors (mirror C++ API) ----
 
 func get_uuid() -> String:          return uuid
-func get_name() -> String:          return name
 func get_format_version() -> int:   return format_version
 func get_shader_domain() -> String: return shader_domain
 func get_stage_config() -> Dictionary: return stage_config
@@ -35,7 +40,6 @@ func get_editor_state() -> Dictionary: return editor_state
 func get_generated_shader_dir() -> String: return str(editor_state.get("generated_shader_dir", ""))
 
 func set_uuid(v: String) -> void:          uuid = v
-func set_name(v: String) -> void:          name = v
 func set_format_version(v: int) -> void:   format_version = v
 func set_shader_domain(v: String) -> void: shader_domain = v
 func set_stage_config(v: Dictionary) -> void: stage_config = v
@@ -137,7 +141,7 @@ const REROUTE_ID := "utility/reroute"
 func empty_copy() -> ShaderGraphDocument:
 	var copy := ShaderGraphDocument.new()
 	copy.uuid = uuid
-	copy.name = name
+	copy.resource_name = resource_name
 	copy.format_version = format_version
 	copy.shader_domain = shader_domain
 	copy.stage_config = stage_config

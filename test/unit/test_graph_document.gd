@@ -15,9 +15,7 @@ func setup() -> void:
 
 func test_default_name() -> void:
 	var fresh := ShaderGraphDocument.new()
-	# Access property directly — Object::get_name() is a C++ built-in that returns ""
-	# for fresh instances and cannot be overridden cleanly in GDScript.
-	assert_eq(fresh.name, "Untitled")
+	assert_eq(fresh.get_name(), "Untitled")
 
 
 func test_set_name() -> void:
@@ -172,3 +170,26 @@ func test_counter_synced_after_set_nodes() -> void:
 	assert_ne(new_id, "node_99")
 	# Counter should be ≥ 100
 	assert_true(new_id.trim_prefix("node_").to_int() > 99)
+
+
+# ---- name: one source of truth (Resource.resource_name) ----
+
+func test_name_is_the_same_typed_and_untyped() -> void:
+	var doc := ShaderGraphDocument.new()
+	var untyped: Variant = doc
+	assert_eq(doc.get_name(), "Untitled", "new documents are named Untitled")
+	assert_eq(untyped.get_name(), "Untitled")
+	untyped.set_name("Lava")
+	assert_eq(doc.get_name(), "Lava", "a dynamic call and a typed one see the same name")
+	assert_eq(doc.resource_name, "Lava")
+
+
+func test_name_survives_copy_and_save() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_name("Water")
+	assert_eq(doc.empty_copy().get_name(), "Water")
+	var path := "user://sgs_name_roundtrip.gshadergraph"
+	GraphSerializer.new().save(doc, path)
+	var loaded: Variant = GraphSerializer.new().load(path)
+	assert_eq(loaded.get_name(), "Water")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

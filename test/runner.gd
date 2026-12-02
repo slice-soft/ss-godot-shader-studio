@@ -41,6 +41,15 @@ func _initialize() -> void:
 
 	var suites: Array = suite_load_result.get("suites", [])
 
+	# Script errors abort a test without failing an assertion: catch them (Godot 4.5+).
+	var catcher: Object = null
+	if ClassDB.class_exists("Logger"):
+		catcher = load("res://test/framework/script_error_catcher.gd").new()
+		OS.add_logger(catcher)
+		TestCase.script_errors = catcher
+	else:
+		print("  (no Logger API in this Godot: script errors are not counted as failures)")
+
 	for suite_raw in suites:
 		var suite := suite_raw as TestCase
 		suite_count += 1
@@ -52,6 +61,10 @@ func _initialize() -> void:
 		total_fail += f
 		var status := "PASS" if f == 0 else "FAIL"
 		print("  → %d passed, %d failed  [%s]" % [p, f, status])
+
+	if catcher != null:
+		TestCase.script_errors = null
+		OS.remove_logger(catcher)
 
 	print("\n" + "=" .repeat(60))
 	print("  %d suites  |  %d passed  |  %d failed" % [suite_count, total_pass, total_fail])
@@ -70,6 +83,7 @@ func _initialize() -> void:
 
 func _collect_suites() -> Dictionary:
 	var suite_paths := [
+		"res://test/unit/test_framework.gd",
 		"res://test/unit/test_type_system.gd",
 		"res://test/unit/test_graph_document.gd",
 		"res://test/unit/test_node_registry.gd",
@@ -95,6 +109,7 @@ func _collect_suites() -> Dictionary:
 		"res://test/integration/test_godot_shader_parser.gd",
 		"res://test/integration/test_graph_combinations.gd",
 		"res://test/integration/test_node_values.gd",
+		"res://test/integration/test_import_plugins.gd",
 	]
 
 	var suites: Array = []
