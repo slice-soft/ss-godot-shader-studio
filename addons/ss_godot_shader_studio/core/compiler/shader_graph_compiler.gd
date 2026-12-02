@@ -59,11 +59,22 @@ func compile_gd(doc: ShaderGraphDocument, source_path: String = "") -> Dictionar
 			}
 
 	var header := _make_banner(source_path if not source_path.is_empty() else doc.get_name())
-	var shader_code := header + shader_type_line + body
+	var shader_code := header + shader_type_line + _emit_render_modes(doc) + body
 	return {"success": true, "shader_code": shader_code, "issues": val_result["issues"]}
 
 
 # ---- Shared helpers ----
+
+func _emit_render_modes(doc: ShaderGraphDocument) -> String:
+	var modes: Array = doc.get_render_modes()
+	if modes.is_empty():
+		return ""
+	var names := PackedStringArray()
+	for m in modes:
+		if not names.has(str(m)):
+			names.append(str(m))
+	return "render_mode %s;\n\n" % ", ".join(names)
+
 
 func _emit_uniforms(ir: Dictionary) -> String:
 	var code := ""
