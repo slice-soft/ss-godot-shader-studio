@@ -131,6 +131,10 @@ static func build(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionar
 		var to_key   := "%s::%s" % [edge.to_node_id, edge.to_port_id]
 		if not var_map.has(from_key):
 			continue
+		var from_node := doc.get_node(edge.from_node_id)
+		if from_node != null and StageResolver.is_stage_free(from_node.definition_id):
+			input_lookup[to_key] = var_map[from_key].duplicate()
+			continue
 		var from_stage := String(node_stage_map.get(edge.from_node_id, "fragment"))
 		var to_stage := String(node_stage_map.get(edge.to_node_id, "fragment"))
 		if from_stage == "vertex" \

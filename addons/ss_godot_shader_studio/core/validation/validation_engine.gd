@@ -264,6 +264,8 @@ func _pass_stage(doc: ShaderGraphDocument, registry: NodeRegistry, issues: Array
 		var to_node := doc.get_node(edge.to_node_id)
 		if from_node == null or to_node == null:
 			continue
+		if StageResolver.is_stage_free(from_node.definition_id):
+			continue
 		var from_def := registry.get_definition(from_node.definition_id)
 		var to_def := registry.get_definition(to_node.definition_id)
 		if from_def == null or to_def == null:

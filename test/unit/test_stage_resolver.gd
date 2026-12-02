@@ -122,3 +122,33 @@ func test_cycle_does_not_crash_resolver() -> void:
 	var stages := StageResolver.resolve(doc, registry)
 	assert_eq(stages[a], "fragment")
 	assert_eq(stages[b], "fragment")
+
+
+func test_uniform_feeds_vertex_and_fragment_without_varying() -> void:
+	var doc := _spatial()
+	var p := doc.add_node("parameter/float", Vector2.ZERO)
+	doc.get_node(p).set_property("param_name", "amp")
+	var v := doc.add_node("swizzle/append_vec3", Vector2(100, 0))
+	var off := doc.add_node("output/vertex_offset", Vector2(300, 0))
+	var out := doc.add_node("output/spatial", Vector2(300, 200))
+	doc.add_edge(p, "value", v, "y")
+	doc.add_edge(v, "result", off, "offset")
+	doc.add_edge(p, "value", out, "roughness")
+	var result := compiler.compile_gd(doc)
+	assert_true(result["success"], str(result["issues"]))
+	var code: String = result["shader_code"]
+	assert_not_contains(code, "varying")
+	assert_contains(code, "ROUGHNESS = amp;")
+	assert_contains(code, "vec3(0.0, amp, 0.0)")
+
+
+func test_texture_parameter_feeds_vertex_lod_sample() -> void:
+	var doc := _spatial()
+	doc.add_node("output/spatial", Vector2(400, 200))
+	var t := doc.add_node("parameter/texture2d", Vector2.ZERO)
+	doc.get_node(t).set_property("param_name", "height_map")
+	var s := doc.add_node("texture/sample_lod", Vector2(100, 0))
+	doc.get_node(s).set_stage_scope("vertex")
+	doc.add_edge(t, "value", s, "tex")
+	var result := compiler.compile_gd(doc)
+	assert_true(result["success"], str(result["issues"]))
