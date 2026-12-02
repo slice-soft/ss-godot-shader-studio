@@ -1,0 +1,141 @@
+{
+	"format_version": 1,
+	"uuid": "",
+	"name": "Inverted Hull Outline 3D",
+	"shader_domain": "spatial",
+	"stage_config": {
+		"has_vertex": true,
+		"has_fragment": true,
+		"has_light": false
+	},
+	"render_modes": [
+		"cull_front",
+		"unshaded",
+		"shadows_disabled"
+	],
+	"nodes": [
+		{
+			"id": "node_1",
+			"definition_id": "parameter/color",
+			"title": "Outline Color",
+			"position": {
+				"x": 40.0,
+				"y": 40.0
+			},
+			"properties": {
+				"param_name": "outline_color",
+				"default_value": "vec4(0.16, 0.12, 0.14, 1.0)"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_2",
+			"definition_id": "parameter/float",
+			"title": "Outline Width",
+			"position": {
+				"x": 40.0,
+				"y": 190.0
+			},
+			"properties": {
+				"param_name": "outline_width",
+				"default_value": "0.004"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_3",
+			"definition_id": "parameter/float",
+			"title": "Screen Constant",
+			"position": {
+				"x": 40.0,
+				"y": 340.0
+			},
+			"properties": {
+				"param_name": "screen_constant",
+				"default_value": "1.0"
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_4",
+			"definition_id": "outline/hull_offset",
+			"title": "Inverted Hull Offset",
+			"position": {
+				"x": 300.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_5",
+			"definition_id": "output/vertex_offset",
+			"title": "Vertex Offset",
+			"position": {
+				"x": 560.0,
+				"y": 40.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		},
+		{
+			"id": "node_6",
+			"definition_id": "output/spatial",
+			"title": "Spatial Output",
+			"position": {
+				"x": 560.0,
+				"y": 190.0
+			},
+			"properties": {
+
+			},
+			"stage_scope": "any",
+			"preview_enabled": false
+		}
+	],
+	"edges": [
+		{
+			"id": "edge_1",
+			"from_node_id": "node_2",
+			"from_port_id": "value",
+			"to_node_id": "node_4",
+			"to_port_id": "width"
+		},
+		{
+			"id": "edge_2",
+			"from_node_id": "node_3",
+			"from_port_id": "value",
+			"to_node_id": "node_4",
+			"to_port_id": "screen_constant"
+		},
+		{
+			"id": "edge_3",
+			"from_node_id": "node_4",
+			"from_port_id": "offset",
+			"to_node_id": "node_5",
+			"to_port_id": "offset"
+		},
+		{
+			"id": "edge_4",
+			"from_node_id": "node_1",
+			"from_port_id": "value",
+			"to_node_id": "node_6",
+			"to_port_id": "albedo"
+		}
+	],
+	"frames": [],
+	"parameters": [],
+	"subgraph_refs": [],
+	"editor_state": {
+		"generated_shader_dir": "res://demo/stylized/shaders"
+	}
+}
