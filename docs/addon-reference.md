@@ -218,12 +218,12 @@ Listado completo por categoria:
 
 | Categoria | Definiciones |
 | --- | --- |
-| Math | `math/add`, `math/subtract`, `math/multiply`, `math/divide`, `math/power`, `math/sqrt`, `math/abs`, `math/negate`, `math/floor`, `math/ceil`, `math/round`, `math/fract`, `math/mod`, `math/min`, `math/max`, `math/sign` |
+| Math | `math/add`, `math/subtract`, `math/multiply`, `math/divide`, `math/power`, `math/sqrt`, `math/abs`, `math/negate`, `math/floor`, `math/ceil`, `math/round`, `math/fract`, `math/mod`, `math/min`, `math/max`, `math/sign`, `math/float_curve` |
 | Trigonometry | `trig/sin`, `trig/cos`, `trig/tan`, `trig/atan2` |
 | Vector | `vector/dot`, `vector/cross`, `vector/normalize`, `vector/length`, `vector/distance`, `vector/reflect`, `vector/refract` |
 | Float | `float/lerp`, `float/clamp`, `float/smoothstep`, `float/step`, `float/saturate`, `float/remap` |
 | Swizzle | `swizzle/split_vec4`, `swizzle/split_vec3`, `swizzle/split_vec2`, `swizzle/append_vec2`, `swizzle/append_vec3`, `swizzle/append_vec4` |
-| Color | `color/blend`, `color/color_to_vec3`, `color/vec3_to_color`, `color/hsv_to_rgb`, `color/rgb_to_hsv` |
+| Color | `color/blend`, `color/color_to_vec3`, `color/vec3_to_color`, `color/hsv_to_rgb`, `color/rgb_to_hsv`, `color/color_ramp` |
 | UV | `uv/panner`, `uv/rotator`, `uv/tiling_offset` |
 | Texture | `texture/sample_2d`, `texture/sample_cube` |
 | Input | `input/time`, `input/screen_uv`, `input/vertex_normal`, `input/world_position`, `input/view_direction`, `input/uv`, `input/uv2`, `input/vertex_color`, `input/frag_coord`, `input/screen_texture`, `input/depth_texture`, `input/canvas_texture`, `input/canvas_vertex`, `input/particles_velocity`, `input/particles_color`, `input/particles_index`, `input/particles_lifetime`, `input/particles_random`, `input/sky_eyedir`, `input/sky_light_direction`, `input/sky_light_color`, `input/sky_light_energy`, `input/sky_position`, `input/fog_world_position`, `input/fog_object_position`, `input/fog_uvw`, `input/fog_size`, `input/fog_sdf` |

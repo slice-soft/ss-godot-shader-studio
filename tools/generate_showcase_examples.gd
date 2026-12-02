@@ -44,6 +44,7 @@ func _initialize() -> void:
 		["fog_interactive_3d", _fog_interactive_3d()],
 		["water_reflection_2d", _water_reflection_2d()],
 		["dissolve_sprite_2d", _dissolve_sprite_2d()],
+		["lava_ramp_3d", _lava_ramp_3d()],
 	]:
 		ok = _write(entry[0], entry[1]) and ok
 	if not ok:
@@ -732,6 +733,51 @@ func _dissolve_sprite_2d() -> G:
 	g.e(a, "result", rgba, "w")
 	var out := g.n("output/canvas_item", 9)
 	g.e(rgba, "result", out, "color")
+	return g
+
+
+# ---------------------------------------------------------------------------
+# Color Ramp + Float Curve
+# ---------------------------------------------------------------------------
+
+## Flowing lava: FBM noise shaped by a Float Curve (dark crust, sharp hot veins)
+## and coloured by a 4-stop Color Ramp. The same ramp drives emission, so the
+## veins glow. Open it in the editor to drag the stops and curve points.
+func _lava_ramp_3d() -> G:
+	var g := G.new("Lava Ramp 3D", "spatial")
+	var speed := _range(g, "flow_speed", "0.04", 0.0, 0.5, "Flow Speed")
+	var nscale := _range(g, "noise_scale", "4.0", 0.5, 16.0, "Noise Scale")
+	var glow := _range(g, "glow", "2.5", 0.0, 8.0, "Glow")
+
+	var uv := g.n("input/uv", 1)
+	var t := g.n("input/time", 1)
+	var flow := g.n("uv/panner", 2, {"speed": "vec2(1.0, 0.35)"}, "Flow")
+	g.e(uv, "uv", flow, "uv")
+	var ts := g.n("math/multiply", 2, {}, "Time × Speed")
+	g.e(t, "time", ts, "a")
+	g.e(speed, "value", ts, "b")
+	g.e(ts, "result", flow, "time")
+	var n := g.n("noise/fbm", 3)
+	g.e(flow, "result", n, "uv")
+	g.e(nscale, "value", n, "scale")
+	var shape := g.n("math/float_curve", 4, {
+		"points": "0.0,0.0;0.5,0.03;0.64,0.5;0.74,1.0;1.0,1.0", "mode": "smooth"}, "Heat Curve")
+	g.e(n, "result", shape, "x")
+	var ramp := g.n("color/color_ramp", 5, {
+		"stops": "0.0,0.02,0.01,0.01,1.0;0.35,0.3,0.04,0.02,1.0;0.7,0.95,0.35,0.05,1.0;1.0,1.0,0.9,0.45,1.0",
+		"interpolation": "linear"}, "Lava Colors")
+	g.e(shape, "result", ramp, "fac")
+	var rgb := g.n("color/color_to_vec3", 6)
+	g.e(ramp, "color", rgb, "color")
+	var heat := g.n("math/multiply", 6, {}, "Heat × Glow")
+	g.e(shape, "result", heat, "a")
+	g.e(glow, "value", heat, "b")
+	var em := g.n("vector/scale", 7, {}, "Emission")
+	g.e(rgb, "rgb", em, "v")
+	g.e(heat, "result", em, "s")
+	var out := g.n("output/spatial", 8, {"roughness": "0.85"})
+	g.e(rgb, "rgb", out, "albedo")
+	g.e(em, "result", out, "emission")
 	return g
 
 

@@ -111,6 +111,18 @@ func _math_cases() -> void:
 	_c("trig/deg2rad", {"x": 180.0}, "result", PI)
 	_c("trig/rad2deg", {"x": PI / 2.0}, "result", 90.0)
 	_c("effects/toon_ramp", {"value": 0.7, "steps": 3.0}, "result", 2.0 / 3.0)
+	# Color Ramp / Float Curve: the GPU must agree with RampCurve's CPU sampling,
+	# which the inline editors draw.
+	var stops := "0.0,1,0,0,1;0.5,0,1,0,1;1.0,0,0,1,0.5"
+	for mode in RampCurve.RAMP_MODES:
+		for fac in [0.0, 0.3, 0.5, 0.8, 1.0]:
+			_c("color/color_ramp", {"fac": fac, "stops": stops, "interpolation": mode}, "color",
+					RampCurve.sample_ramp(RampCurve.parse_stops(stops), mode, fac))
+	var points := "0.0,0.0;0.3,0.9;0.6,0.2;1.0,1.0"
+	for mode in RampCurve.CURVE_MODES:
+		for x in [0.0, 0.15, 0.3, 0.45, 0.75, 1.0]:
+			_c("math/float_curve", {"x": x, "points": points, "mode": mode}, "result",
+					RampCurve.sample_curve(RampCurve.parse_points(points), mode, x))
 	_c("lighting/toon_band", {"value": 0.9, "steps": 2.0, "softness": 0.0}, "result", null)
 
 
