@@ -120,6 +120,11 @@ func _math_cases() -> void:
 	_c("utility/custom_function", {"input_type": "vec2", "output_type": "vec4",
 			"body": "vec4({a}, {b})", "a": Vector2(0.1, 0.2), "b": Vector2(0.3, 0.4)},
 			"result", Vector4(0.1, 0.2, 0.3, 0.4))
+	# Voronoi with randomness 0 puts every point on a lattice corner: from a cell
+	# centre the nearest one is sqrt(0.5) away in 2D, sqrt(0.75) in 3D.
+	_c("noise/voronoi", {"uv": Vector2(2.5, 3.5), "scale": 1.0, "randomness": 0.0}, "distance", sqrt(0.5))
+	_c("noise/voronoi_3d", {"pos": Vector3(2.5, 3.5, 1.5), "scale": 1.0, "randomness": 0.0}, "distance", sqrt(0.75))
+	_c("noise/domain_warp", {"uv": Vector2(0.3, 0.7), "strength": 0.0}, "uv_out", Vector2(0.3, 0.7))
 	# Color Ramp / Float Curve: the GPU must agree with RampCurve's CPU sampling,
 	# which the inline editors draw.
 	var stops := "0.0,1,0,0,1;0.5,0,1,0,1;1.0,0,0,1,0.5"
@@ -411,6 +416,20 @@ func _statistical_cases() -> void:
 	var vor := vdoc.add_node("noise/voronoi", Vector2.ZERO)
 	var vst := await _stats_of(_finish(vdoc, vor, "distance"))
 	_expect_range("noise/voronoi.distance", vst, 0.0, 1.5)
+	for id in ["noise/ridged", "noise/domain_warp"]:
+		var d := _doc()
+		var n := d.add_node(id, Vector2.ZERO)
+		var port := "noise" if id == "noise/domain_warp" else "result"
+		_expect_range(id, await _stats_of(_finish(d, n, port)), 0.0, 1.0)
+	# 3D noise over the canvas: position built from UV (no world position in 2D).
+	var d3 := _doc()
+	var uv := d3.add_node("input/uv", Vector2.ZERO)
+	var pos := d3.add_node("swizzle/vec2_append_z", Vector2.ZERO)
+	d3.get_node(pos).set_property("z", "0.37")
+	d3.add_edge(uv, "uv", pos, "v")
+	var v3 := _node(d3, "noise/voronoi_3d", {"scale": 6.0})
+	d3.add_edge(pos, "result", v3, "pos")
+	_expect_range("noise/voronoi_3d.distance", await _stats_of(_finish(d3, v3, "distance")), 0.0, 1.5)
 	for value in [0.25, 0.5, 0.75]:
 		var doc := _doc()
 		var d := _node(doc, "effects/dither", {"value": value})
