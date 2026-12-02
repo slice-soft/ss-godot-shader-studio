@@ -386,3 +386,17 @@ func test_new_parameters_get_unique_names() -> void:
 	for n in doc.get_all_nodes():
 		names.append(str((n as ShaderGraphNodeInstance).get_property("param_name")))
 	assert_eq(names, ["float_param", "float_param_2", "color_param"])
+
+
+func test_custom_function_ports_follow_its_types() -> void:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("canvas_item")
+	_canvas.load_document(doc)
+	_canvas._on_node_chosen("utility/custom_function", Vector2.ZERO)
+	var n := doc.get_all_nodes()[0] as ShaderGraphNodeInstance
+	assert_eq(str(n.get_property("input_type")), "float", "types are seeded so the inspector shows them")
+	assert_eq(str(n.get_property("output_type")), "float")
+	n.set_property("output_type", "vec3")
+	_canvas.refresh_dynamic_ports()
+	var ports: Array = _canvas._effective_output_ports(n)
+	assert_eq(int(ports[0]["type"]), SGSTypes.ShaderType.VEC3)

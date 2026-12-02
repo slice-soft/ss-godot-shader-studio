@@ -111,6 +111,15 @@ func _math_cases() -> void:
 	_c("trig/deg2rad", {"x": 180.0}, "result", PI)
 	_c("trig/rad2deg", {"x": PI / 2.0}, "result", 90.0)
 	_c("effects/toon_ramp", {"value": 0.7, "steps": 3.0}, "result", 2.0 / 3.0)
+	_c("utility/custom_function", {"body": "{a} * {b} + 0.25", "a": 0.5, "b": 2.0}, "result", 1.25)
+	_c("utility/custom_function", {"input_type": "vec3", "output_type": "vec3",
+			"body": "{a} * 2.0 + {b}", "a": Vector3(0.1, 0.2, 0.3), "b": Vector3(0.05, 0.05, 0.05)},
+			"result", Vector3(0.25, 0.45, 0.65))
+	_c("utility/custom_function", {"input_type": "vec3", "output_type": "float",
+			"body": "length({a})", "a": Vector3(3, 0, 4)}, "result", 5.0)
+	_c("utility/custom_function", {"input_type": "vec2", "output_type": "vec4",
+			"body": "vec4({a}, {b})", "a": Vector2(0.1, 0.2), "b": Vector2(0.3, 0.4)},
+			"result", Vector4(0.1, 0.2, 0.3, 0.4))
 	# Color Ramp / Float Curve: the GPU must agree with RampCurve's CPU sampling,
 	# which the inline editors draw.
 	var stops := "0.0,1,0,0,1;0.5,0,1,0,1;1.0,0,0,1,0.5"
@@ -454,8 +463,11 @@ func _node(doc: ShaderGraphDocument, id: String, inputs: Dictionary) -> String:
 ## Routes output `port` of `nid` to the canvas COLOR so all its components land in
 ## the pixel: floats in .r, vec2 in .rg, vec3 in .rgb, vec4/colour in .rgba.
 func _finish(doc: ShaderGraphDocument, nid: String, port: String) -> ShaderGraphDocument:
-	var def := _registry.get_definition(doc.get_node(nid).definition_id)
-	var type := TypeSystem.get_base_type(def.get_output_type(port)) if def.outputs.size() > 0 else SGSTypes.ShaderType.FLOAT
+	# Effective ports: a Custom Function's result type comes from its properties.
+	var type := SGSTypes.ShaderType.FLOAT
+	for p in SubgraphContract.get_output_ports(doc, doc.get_node(nid), _registry):
+		if p["id"] == port:
+			type = TypeSystem.get_base_type(p["type"])
 	var out := doc.add_node("output/canvas_item", Vector2.ZERO)
 	match type:
 		SGSTypes.ShaderType.FLOAT:

@@ -423,3 +423,45 @@ func _has_code(issues: Array, code: String) -> bool:
 		if issue["code"] == code:
 			return true
 	return false
+
+
+# ---------------------------------------------------------------------------
+# Custom Function types
+# ---------------------------------------------------------------------------
+
+func test_custom_function_defaults_to_float() -> void:
+	var doc := _doc("canvas_item")
+	var cf := doc.add_node("utility/custom_function", Vector2.ZERO)
+	doc.get_node(cf).set_property("body", "{a} + 1.0")
+	var sn := doc.add_node("trig/sin", Vector2(200, 0))
+	doc.add_edge(cf, "result", sn, "x")
+	assert_contains(_compile(doc), "float _t0 = 0.0 + 1.0;", "old graphs without types keep compiling the same")
+
+
+func test_custom_function_takes_and_returns_vectors() -> void:
+	var doc := _doc("canvas_item")
+	var v := _param(doc, "parameter/vec3", "dir")
+	var cf := doc.add_node("utility/custom_function", Vector2(200, 0))
+	var n := doc.get_node(cf)
+	n.set_property("input_type", "vec3")
+	n.set_property("output_type", "vec3")
+	n.set_property("body", "normalize({a}) * 0.5")
+	doc.add_edge(v, "value", cf, "a")
+	var om := doc.add_node("vector/one_minus", Vector2(400, 0))
+	doc.add_edge(cf, "result", om, "v")
+	var code := _compile(doc)
+	assert_contains(code, "vec3 _t0 = normalize(dir) * 0.5;")
+	var ports := SubgraphContract.get_output_ports(doc, n, registry)
+	assert_eq(int(ports[0]["type"]), SGSTypes.ShaderType.VEC3)
+
+
+func test_custom_function_types_are_checked() -> void:
+	var doc := _doc("canvas_item")
+	var cf := doc.add_node("utility/custom_function", Vector2.ZERO)
+	doc.get_node(cf).set_property("output_type", "vec2")
+	var om := doc.add_node("vector/one_minus", Vector2(200, 0))
+	doc.add_edge(cf, "result", om, "v")   # vec2 → vec3: incompatible
+	assert_true(_has(validator.validate(doc, registry)["issues"], "E010", om))
+	doc.get_node(cf).set_property("output_type", "sampler2D")
+	assert_eq(SubgraphContract.custom_function_type(doc.get_node(cf), false), "float",
+			"samplers are not offered: an expression cannot produce one")

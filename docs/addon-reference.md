@@ -35,7 +35,6 @@ Cuando este documento contradice docs previas del repositorio, debe prevalecer e
 - Limitaciones principales:
   - no hay backend C++ ni toolchain nativo requerido
   - `parameters`, `subgraph_refs` y `preview_enabled` del formato siguen sin uso; `stage_config` solo filtra la busqueda de nodos
-  - `utility/custom_function` solo devuelve `float`
   - no hay tests de import plugins o del ciclo completo de `EditorPlugin`
 - Estado general del addon: funcional para el nucleo y utilizable para prototipos/controlados; todavia con deuda visible en UX, coherencia documental y seguridad de contratos publicos. Inferido.
 - Nivel de madurez aparente: beta temprana a beta media. El nucleo compila y tiene tests, pero la integracion editor/dominios aun no parece cerrada para produccion exigente sin validacion propia. Inferido.
@@ -488,13 +487,12 @@ Cada definicion comparte estas reglas base:
 
 - Proposito: permitir una expresion GLSL inline.
 - Propiedad clave: `body`.
-- Lo que hace: `IRBuilder` envuelve el body como `float {result} = <body>;`.
+- Lo que hace: `IRBuilder` envuelve el body como `<output_type> {result} = <body>;`. `input_type` y `output_type` (`float`, `vec2`, `vec3`, `vec4`, `color`; por defecto `float`) definen el tipo de las cuatro entradas y del resultado, y se eligen en el inspector.
 - Lo que no hace:
   - no permite declarar multiples outputs
-  - no cambia el tipo de salida: siempre `float`
   - no valida sintaxis GLSL
 - Uso correcto: expresiones escalares pequenas usando `{a}`, `{b}`, `{c}`, `{d}`.
-- Anti-patron: intentar escribir un bloque GLSL completo o retornar `vec3`.
+- Anti-patron: intentar escribir un bloque GLSL completo (varias sentencias).
 
 #### `utility/subgraph`, `subgraph/input`, `subgraph/output`
 
@@ -1254,11 +1252,10 @@ Debilidad confirmada:
 | `stage_config` solo filtra la busqueda de nodos | `graph_canvas.gd` lo usa para el filtro de stage; el emisor genera `light()` y varyings segun el grafo | sin impacto en la compilacion | Confirmado |
 | `parameters`, `subgraph_refs` y `preview_enabled` del documento estan inertes | se serializan pero nada los usa (el preview por nodo guarda su estado en el canvas) | formato adelantado a implementacion | Confirmado |
 | No hay DCE/optimizacion | los nodos sin uso se emiten igual | codigo generado mas largo; el compilador GPU los elimina | Confirmado |
-| `custom_function` solo devuelve `float` | `IRBuilder` envuelve el body como `float {result} = ...;` | expresiones vectoriales necesitan varios nodos | Confirmado |
 | No hay tests de import plugins ni del ciclo completo de `EditorPlugin` | suite actual | regresiones de integracion aun posibles fuera de panel/canvas/preview | Confirmado |
 | Preview de `particles` podria no ser representativo | el codigo lo trata como material 2D sobre `ColorRect` | requiere validacion manual | Pendiente de validacion |
 
-Resueltas y retiradas de esta tabla: varyings reales entre stages, validacion de `domain_support` (`E013`) y filtrado por dominio en la busqueda, defaults de `properties_schema`, preview dentro de cada nodo, nombres de parametros validados (`E060`/`E061`), un solo nodo de cada output (`E031`), selector de modos R/G/B/Alpha/UV en el preview, preview de `sky` (cielo del mundo del preview) y `fog` (FogVolume, requiere Forward+), ejemplos `.gssubgraph` (`shader_assets/subgraphs/`), descripcion de `plugin.cfg`, versiones alineadas y archivo `LICENSE`.
+Resueltas y retiradas de esta tabla: varyings reales entre stages, validacion de `domain_support` (`E013`) y filtrado por dominio en la busqueda, defaults de `properties_schema`, preview dentro de cada nodo, nombres de parametros validados (`E060`/`E061`), un solo nodo de cada output (`E031`), `custom_function` con tipos `float`..`vec4`, selector de modos R/G/B/Alpha/UV en el preview, preview de `sky` (cielo del mundo del preview) y `fog` (FogVolume, requiere Forward+), ejemplos `.gssubgraph` (`shader_assets/subgraphs/`), descripcion de `plugin.cfg`, versiones alineadas y archivo `LICENSE`.
 
 ## 16. Buenas practicas recomendadas
 

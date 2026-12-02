@@ -377,6 +377,7 @@ func _is_dynamic_port_node(node_inst: ShaderGraphNodeInstance) -> bool:
 	if node_inst == null:
 		return false
 	return node_inst.get_definition_id() == "utility/subgraph" \
+			or node_inst.get_definition_id() == "utility/custom_function" \
 			or node_inst.get_definition_id() == "subgraph/input" \
 			or node_inst.get_definition_id() == "subgraph/output"
 
@@ -909,6 +910,9 @@ func apply_port_defaults(node_inst: ShaderGraphNodeInstance) -> void:
 	if def_id == "utility/custom_function":
 		if node_inst.get_property("body") == null:
 			node_inst.set_property("body", "0.0")
+		for key in ["input_type", "output_type"]:
+			if node_inst.get_property(key) == null:
+				node_inst.set_property(key, "float")
 	# Subgraph: seed path so the inspector shows the picker right away.
 	if def_id == "utility/subgraph":
 		if node_inst.get_property("subgraph_path") == null:
