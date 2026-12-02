@@ -254,6 +254,8 @@ static func build(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionar
 			var body_val = node.get_property("body")
 			var body: String = str(body_val) if body_val != null and str(body_val) != "" else "0.0"
 			ir_node["compiler_template"] = "float {result} = " + body + ";"
+		elif def.template_builder.is_valid():
+			ir_node["compiler_template"] = def.template_builder.call(node.get_properties())
 
 		# Resolve inputs
 		var unset_optional: Array = []

@@ -5,6 +5,7 @@ static func register(r: NodeRegistry) -> void:
 	_register_math(r)
 	_register_math_extended(r)
 	_register_float_ops(r)
+	_register_curve(r)
 
 
 static func _def(id: String, name: String, cat: String,
@@ -274,3 +275,18 @@ static func _register_float_ops(r: NodeRegistry) -> void:
 		[_p("result","Result",T.FLOAT)],
 		"float {result} = {out_min} + ({x} - {in_min}) / ({in_max} - {in_min}) * ({out_max} - {out_min});",
 		S.STAGE_ANY, S.DOMAIN_ALL))
+
+
+# ---- Float Curve ----
+
+static func _register_curve(r: NodeRegistry) -> void:
+	var T := SGSTypes.ShaderType
+	var S := SGSTypes
+	var d := _def("math/float_curve", "Float Curve", "Math",
+		["curve","float curve","remap curve","falloff","easing","rgb curves"],
+		[_p("x","X",T.FLOAT,0.5)],
+		[_p("result","Result",T.FLOAT)],
+		RampCurve.curve_template({}), S.STAGE_ANY, S.DOMAIN_ALL)
+	d.properties_schema = {"points": RampCurve.DEFAULT_POINTS, "mode": "smooth"}
+	d.template_builder = RampCurve.curve_template
+	r.register_definition(d)

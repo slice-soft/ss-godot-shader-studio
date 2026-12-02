@@ -44,6 +44,7 @@ const _H_BLEND_SOFTLIGHT := \
 static func register(r: NodeRegistry) -> void:
 	_register_color(r)
 	_register_image_effects(r)
+	_register_ramp(r)
 
 
 static func _def(id: String, name: String, cat: String,
@@ -226,3 +227,18 @@ static func _register_image_effects(r: NodeRegistry) -> void:
 		[_p("result","Result",T.FLOAT)],
 		"float {result} = 1.0 - smoothstep(0.0, {threshold}, length({color} - {target}));",
 		S.STAGE_ANY, S.DOMAIN_ALL))
+
+
+# ---- Color Ramp ----
+
+static func _register_ramp(r: NodeRegistry) -> void:
+	var T := SGSTypes.ShaderType
+	var S := SGSTypes
+	var d := _def("color/color_ramp", "Color Ramp", "Color",
+		["color ramp","gradient","ramp","colorramp","gradient map","lut"],
+		[_p("fac","Fac",T.FLOAT,0.5)],
+		[_p("color","Color",T.COLOR), _p("alpha","Alpha",T.FLOAT)],
+		RampCurve.ramp_template({}), S.STAGE_ANY, S.DOMAIN_ALL)
+	d.properties_schema = {"stops": RampCurve.DEFAULT_STOPS, "interpolation": "linear"}
+	d.template_builder = RampCurve.ramp_template
+	r.register_definition(d)
