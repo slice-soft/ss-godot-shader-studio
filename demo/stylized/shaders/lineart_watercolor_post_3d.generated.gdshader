@@ -157,7 +157,7 @@ void fragment() {
 	float _t5 = _sgs_depth_edge(_sgs_depth_sampler, _t3, line_width, INV_PROJECTION_MATRIX);
 	float _t6 = _sgs_normal_edge(_sgs_normal_roughness_sampler, _t3, line_width);
 	float _t7 = smoothstep(0.0, depth_sensitivity, _t5);
-	float _t8 = smoothstep(0.0, normal_sensitivity, _t6);
+	float _t8 = smoothstep(0.05, normal_sensitivity, _t6);
 	float _t9 = max(_t7, _t8);
 	vec4 _t10 = _sgs_kuwahara(_sgs_screen_sampler, _t3, paint_radius);
 	vec3 _t11 = _t10.rgb;
