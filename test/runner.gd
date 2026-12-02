@@ -77,6 +77,8 @@ func _collect_suites() -> Dictionary:
 		"res://test/unit/test_ir_builder.gd",
 		"res://test/unit/test_compiler.gd",
 		"res://test/unit/test_stylized_nodes.gd",
+		"res://test/unit/test_render_modes.gd",
+		"res://test/unit/test_stage_resolver.gd",
 		"res://test/unit/test_example_graphs.gd",
 		"res://test/unit/test_subgraph_contracts.gd",
 		"res://test/unit/test_shader_graph_path_utils.gd",

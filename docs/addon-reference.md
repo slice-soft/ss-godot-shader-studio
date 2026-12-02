@@ -217,7 +217,7 @@ Listado completo por categoria:
 | Color | `color/blend`, `color/color_to_vec3`, `color/vec3_to_color`, `color/hsv_to_rgb`, `color/rgb_to_hsv` |
 | UV | `uv/panner`, `uv/rotator`, `uv/tiling_offset` |
 | Texture | `texture/sample_2d`, `texture/sample_cube` |
-| Input | `input/time`, `input/screen_uv`, `input/vertex_normal`, `input/world_position`, `input/view_direction`, `input/uv`, `input/uv2`, `input/vertex_color`, `input/frag_coord`, `input/screen_texture`, `input/depth_texture`, `input/canvas_texture`, `input/canvas_vertex`, `input/particles_velocity`, `input/particles_color`, `input/particles_index`, `input/particles_lifetime`, `input/particles_random`, `input/sky_eyedir`, `input/sky_light_direction`, `input/sky_light_color`, `input/sky_light_energy`, `input/sky_position`, `input/fog_world_position`, `input/fog_view_direction`, `input/fog_sky_color` |
+| Input | `input/time`, `input/screen_uv`, `input/vertex_normal`, `input/world_position`, `input/view_direction`, `input/uv`, `input/uv2`, `input/vertex_color`, `input/frag_coord`, `input/screen_texture`, `input/depth_texture`, `input/canvas_texture`, `input/canvas_vertex`, `input/particles_velocity`, `input/particles_color`, `input/particles_index`, `input/particles_lifetime`, `input/particles_random`, `input/sky_eyedir`, `input/sky_light_direction`, `input/sky_light_color`, `input/sky_light_energy`, `input/sky_position`, `input/fog_world_position`, `input/fog_object_position`, `input/fog_uvw`, `input/fog_size`, `input/fog_sdf` |
 | Parameters | `parameter/float`, `parameter/vec4`, `parameter/color`, `parameter/texture2d` |
 | Output | `output/spatial`, `output/vertex_offset`, `output/canvas_item`, `output/fullscreen`, `output/particles`, `output/sky`, `output/fog` |
 | Utility | `utility/reroute`, `utility/custom_function`, `utility/subgraph` |
@@ -620,8 +620,8 @@ Cada definicion comparte estas reglas base:
 | `input/vertex_normal` | `-> normal` | vertex+fragment/spatial | normal de superficie | `domain_support` no se valida | Confirmado |
 | `input/world_position` | `-> world_position` | vertex/spatial | posicion de mundo | cruzarlo a fragment no genera varying | Confirmado |
 | `input/view_direction` | `-> view_direction` | fragment/spatial | direccion de vista | spatial only en intencion, no en validacion | Confirmado |
-| `input/uv` | `-> uv` | vertex+fragment/spatial+canvas+particles | UV principal | amplio pero sin filtro UI | Confirmado |
-| `input/uv2` | `-> uv` | vertex+fragment/spatial+canvas | UV2 | idem | Confirmado |
+| `input/uv` | `-> uv` | vertex+fragment/spatial+canvas+fullscreen | UV principal | particles no tiene `UV` | Confirmado (GPU) |
+| `input/uv2` | `-> uv` | vertex+fragment/spatial | UV2 | canvas_item no tiene `UV2` | Confirmado (GPU) |
 | `input/vertex_color` | `-> color` | vertex+fragment/spatial+canvas | color de vertice | puede truncarse a vec3 con warning | Confirmado |
 | `input/frag_coord` | `-> vec2` | fragment/spatial+canvas+fullscreen | posicion de pixel | no filtrado por dominio | Confirmado |
 | `input/screen_texture` | `-> color,vec3,float,float,float,float` | fragment/spatial+canvas+fullscreen | leer color de pantalla | auto-uniform `_sgs_screen_tex`; requiere contexto de screen texture | Confirmado |
@@ -639,8 +639,12 @@ Cada definicion comparte estas reglas base:
 | `input/sky_light_energy` | `-> float` | fragment/sky | energia del sol | preview no soportado | Confirmado |
 | `input/sky_position` | `-> vec3` | fragment/sky | posicion de camara | preview no soportado | Confirmado |
 | `input/fog_world_position` | `-> vec3` | fragment/fog | posicion de mundo para fog | preview no soportado | Confirmado |
-| `input/fog_view_direction` | `-> vec3` | fragment/fog | vista en fog | preview no soportado | Confirmado |
-| `input/fog_sky_color` | `-> color` | fragment/fog | color de cielo en fog | preview no soportado | Confirmado |
+| `input/fog_object_position` | `-> vec3` | fragment/fog | centro del FogVolume | preview no soportado | Confirmado (GPU) |
+| `input/fog_uvw` | `-> vec3` | fragment/fog | coordenadas 3D dentro del volumen | preview no soportado | Confirmado (GPU) |
+| `input/fog_size` | `-> vec3` | fragment/fog | tamano del volumen | preview no soportado | Confirmado (GPU) |
+| `input/fog_sdf` | `-> float` | fragment/fog | distancia firmada al borde del volumen | preview no soportado | Confirmado (GPU) |
+
+> `input/fog_view_direction` y `input/fog_sky_color` se eliminaron: usaban `VIEW_DIRECTION` y `SKY_COLOR`, que no existen en `shader_type fog` de Godot 4, por lo que nunca compilaban.
 
 #### Parameters
 
