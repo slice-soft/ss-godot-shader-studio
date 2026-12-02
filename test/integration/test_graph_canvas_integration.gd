@@ -266,6 +266,8 @@ func test_search_offers_light_nodes_in_spatial_and_canvas_only() -> void:
 	assert_true((_canvas._get_stage_flag() & SGSTypes.STAGE_LIGHT) != 0, "canvas_item offers light nodes")
 	doc.set_shader_domain("particles")
 	assert_eq(_canvas._get_stage_flag() & SGSTypes.STAGE_LIGHT, 0, "particles has no light()")
+
+
 func test_loading_a_graph_keeps_inline_port_values() -> void:
 	var doc := ShaderGraphDocument.new()
 	doc.set_shader_domain("spatial")
