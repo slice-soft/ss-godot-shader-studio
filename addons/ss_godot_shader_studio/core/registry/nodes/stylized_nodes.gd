@@ -95,6 +95,60 @@ const H_FBM_3D := \
 	return sum / max(norm, 0.00001);
 }"""
 
+## Worley cells in 3D: (distance to the nearest point, gap to the second one, cell id).
+const H_VORONOI_3D := \
+"""vec3 _sgs_voronoi_3d(vec3 p, float randomness) {
+	vec3 n = floor(p);
+	vec3 f = fract(p);
+	float f1 = 8.0;
+	float f2 = 8.0;
+	float cell = 0.0;
+	for (int k = -1; k <= 1; k++) {
+		for (int j = -1; j <= 1; j++) {
+			for (int i = -1; i <= 1; i++) {
+				vec3 g = vec3(float(i), float(j), float(k));
+				vec3 q = n + g;
+				vec3 h = fract(sin(vec3(dot(q, vec3(127.1, 311.7, 74.7)), dot(q, vec3(269.5, 183.3, 246.1)),
+						dot(q, vec3(113.5, 271.9, 124.6)))) * 43758.5453);
+				vec3 r = g + h * randomness - f;
+				float d = dot(r, r);
+				if (d < f1) {
+					f2 = f1;
+					f1 = d;
+					cell = fract(sin(dot(q, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+				} else if (d < f2) {
+					f2 = d;
+				}
+			}
+		}
+	}
+	return vec3(sqrt(f1), sqrt(f2) - sqrt(f1), cell);
+}"""
+
+## Ridged multifractal: 1 - |2n - 1| squared per octave, each octave weighted by
+## the previous one, so ridges stay sharp. Normalised to 0..1.
+const H_RIDGED := \
+"""float _sgs_ridged(vec2 p, float octaves, float lacunarity, float gain) {
+	float sum = 0.0;
+	float amp = 0.5;
+	float norm = 0.0;
+	float weight = 1.0;
+	for (int i = 0; i < 8; i++) {
+		if (float(i) >= octaves) {
+			break;
+		}
+		float n = 1.0 - abs(_sgs_gradient_noise(p) * 2.0 - 1.0);
+		n *= n;
+		n *= weight;
+		weight = clamp(n * 2.0, 0.0, 1.0);
+		sum += amp * n;
+		norm += amp;
+		p = p * lacunarity + vec2(17.13, 9.71);
+		amp *= gain;
+	}
+	return clamp(sum / max(norm, 0.00001), 0.0, 1.0);
+}"""
+
 const H_VORONOI := \
 """vec3 _sgs_voronoi(vec2 p, float randomness) {
 	vec2 n = floor(p);
@@ -346,6 +400,31 @@ static func _register_noise(r: NodeRegistry) -> void:
 		[_p("distance","Distance",T.FLOAT), _p("edge","Edge",T.FLOAT), _p("cell","Cell",T.FLOAT)],
 		"vec3 _sgs_vor_{distance} = _sgs_voronoi({uv} * {scale}, {randomness});\nfloat {distance} = _sgs_vor_{distance}.x;\nfloat {edge} = _sgs_vor_{distance}.y;\nfloat {cell} = _sgs_vor_{distance}.z;",
 		S.STAGE_ANY, S.DOMAIN_ALL, [H_VORONOI]))
+
+	r.register_definition(_def("noise/voronoi_3d", "Voronoi 3D", "Noise",
+		["voronoi 3d","worley 3d","cellular 3d","cells 3d","stone","lava cells"],
+		[_p("pos","Position",T.VEC3), _p("scale","Scale",T.FLOAT,2.0), _p("randomness","Randomness",T.FLOAT,1.0)],
+		[_p("distance","Distance",T.FLOAT), _p("edge","Edge",T.FLOAT), _p("cell","Cell",T.FLOAT)],
+		"vec3 _sgs_vor3_{distance} = _sgs_voronoi_3d({pos} * {scale}, {randomness});\nfloat {distance} = _sgs_vor3_{distance}.x;\nfloat {edge} = _sgs_vor3_{distance}.y;\nfloat {cell} = _sgs_vor3_{distance}.z;",
+		S.STAGE_ANY, S.DOMAIN_ALL, [H_VORONOI_3D]))
+
+	r.register_definition(_def("noise/ridged", "Ridged FBM", "Noise",
+		["ridged","ridged multifractal","mountains","cracks","lightning","veins"],
+		[_p("uv","UV",T.VEC2), _p("scale","Scale",T.FLOAT,4.0), _p("octaves","Octaves",T.FLOAT,5.0),
+			_p("lacunarity","Lacunarity",T.FLOAT,2.0), _p("gain","Gain",T.FLOAT,0.5)],
+		[_p("result","Result",T.FLOAT)],
+		"float {result} = _sgs_ridged({uv} * {scale}, {octaves}, {lacunarity}, {gain});",
+		S.STAGE_ANY, S.DOMAIN_ALL, [H_GRAD_HASH, H_GRADIENT_NOISE, H_RIDGED]))
+
+	# Domain warp: offset the UVs by two FBM samples (Inigo Quilez's warping), then
+	# read FBM at the warped point. strength 0 leaves the UVs untouched.
+	r.register_definition(_def("noise/domain_warp", "Domain Warp", "Noise",
+		["domain warp","warp","distort","marble","smoke","swirl","flow noise"],
+		[_p("uv","UV",T.VEC2), _p("scale","Scale",T.FLOAT,3.0), _p("strength","Strength",T.FLOAT,0.3),
+			_p("octaves","Octaves",T.FLOAT,4.0)],
+		[_p("uv_out","Warped UV",T.VEC2), _p("noise","Noise",T.FLOAT)],
+		"vec2 _sgs_dw_p_{uv_out} = {uv} * {scale};\nvec2 _sgs_dw_q_{uv_out} = vec2(_sgs_fbm(_sgs_dw_p_{uv_out}, {octaves}, 2.0, 0.5), _sgs_fbm(_sgs_dw_p_{uv_out} + vec2(5.2, 1.3), {octaves}, 2.0, 0.5)) * 2.0 - 1.0;\nvec2 {uv_out} = {uv} + _sgs_dw_q_{uv_out} * {strength};\nfloat {noise} = _sgs_fbm({uv_out} * {scale}, {octaves}, 2.0, 0.5);",
+		S.STAGE_ANY, S.DOMAIN_ALL, [H_GRAD_HASH, H_GRADIENT_NOISE, H_FBM]))
 
 
 static func _register_samplers(r: NodeRegistry) -> void:

@@ -229,7 +229,7 @@ Listado completo por categoria:
 | Utility | `utility/reroute`, `utility/custom_function`, `utility/subgraph` |
 | Subgraph | `subgraph/input`, `subgraph/output` |
 | Effects | `effects/fresnel`, `effects/normal_blend`, `effects/toon_ramp`, `effects/value_noise`, `effects/triplanar`, `effects/dither`, `effects/dissolve` |
-| Noise | `noise/gradient`, `noise/fbm`, `noise/gradient_3d`, `noise/fbm_3d`, `noise/voronoi` |
+| Noise | `noise/gradient`, `noise/fbm`, `noise/gradient_3d`, `noise/fbm_3d`, `noise/voronoi`, `noise/voronoi_3d`, `noise/ridged`, `noise/domain_warp` |
 | Samplers | `sampler/screen`, `sampler/depth`, `sampler/normal_roughness`, `sampler/canvas_texture`, `screen/linear_depth` |
 | Filters | `filter/blur`, `filter/kuwahara` |
 | Edge Detection | `edge/sobel`, `edge/depth`, `edge/normal`, `edge/sprite_outline` |
