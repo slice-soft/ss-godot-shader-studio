@@ -20,8 +20,8 @@ func validate(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionary:
 	_pass_stage(doc, registry, issues)
 	_pass_cycles(doc, issues)
 	_pass_outputs(doc, registry, issues)
-	_pass_render_modes(doc, issues)
 	_pass_required_samplers(doc, registry, issues)
+	_pass_render_modes(doc, issues)
 	return {"success": not _has_errors(issues), "issues": issues}
 
 
@@ -292,13 +292,6 @@ func _pass_stage(doc: ShaderGraphDocument, registry: NodeRegistry, issues: Array
 				"Domain '%s' does not support automatic %s-to-%s varying transfer." % [domain, from_stage, to_stage], "E015"))
 
 
-# ---- Pass: Render modes ----
-
-func _pass_render_modes(doc: ShaderGraphDocument, issues: Array) -> void:
-	for issue in SGSRenderModes.validate(doc.get_shader_domain(), doc.get_render_modes()):
-		issues.append(_issue(issue["severity"], "", "", issue["message"], issue["code"]))
-
-
 # ---- Pass: unconnected sampler inputs ----
 # A sampler has no literal default in Godot's shading language, so an unconnected
 # texture input would always produce invalid code.
@@ -321,6 +314,13 @@ func _pass_required_samplers(doc: ShaderGraphDocument, registry: NodeRegistry, i
 				continue
 			issues.append(_issue(2, node.id, port["id"],
 				"Texture input '%s' must be connected (e.g. a Texture2D Parameter or a Sampler node)." % port["name"], "E018"))
+
+
+# ---- Pass: Render modes ----
+
+func _pass_render_modes(doc: ShaderGraphDocument, issues: Array) -> void:
+	for issue in SGSRenderModes.validate(doc.get_shader_domain(), doc.get_render_modes()):
+		issues.append(_issue(issue["severity"], "", "", issue["message"], issue["code"]))
 
 
 # ---- Pass 4: Cycle detection (DFS) ----
