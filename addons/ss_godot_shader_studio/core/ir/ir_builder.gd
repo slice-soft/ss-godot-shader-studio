@@ -6,6 +6,7 @@
 ##   "helper_functions": Array, # [String]
 ##   "vertex_nodes": Array,     # [IRNode]
 ##   "fragment_nodes": Array,   # [IRNode]
+##   "light_nodes": Array,      # [IRNode] — emitted as light() when non-empty
 ## }
 ## IRNode: {
 ##   "node_id": String,
@@ -96,6 +97,7 @@ static func build(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionar
 		"helper_functions": [],
 		"vertex_nodes": [],
 		"fragment_nodes": [],
+		"light_nodes": [],
 	}
 
 	# 1. Topological sort (Kahn's algorithm)
@@ -147,8 +149,7 @@ static func build(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionar
 			continue
 		var from_stage := String(node_stage_map.get(edge.from_node_id, "fragment"))
 		var to_stage := String(node_stage_map.get(edge.to_node_id, "fragment"))
-		if from_stage == "vertex" \
-				and to_stage == "fragment" \
+		if StageResolver.stage_rank(from_stage) < StageResolver.stage_rank(to_stage) \
 				and _supports_stage_varyings(doc.get_shader_domain()):
 			if not varying_by_source.has(from_key):
 				var varying_name := "_v%d" % ir["varyings"].size()
@@ -321,11 +322,13 @@ static func build(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionar
 				ir_node["post_lines"].append("%s = %s;" % [entry["varying_name"], source_var])
 
 		# Stage routing
-		var is_vertex: bool = String(node_stage_map.get(node_id, "fragment")) == "vertex"
-		if is_vertex:
-			ir["vertex_nodes"].append(ir_node)
-		else:
-			ir["fragment_nodes"].append(ir_node)
+		match String(node_stage_map.get(node_id, "fragment")):
+			"vertex":
+				ir["vertex_nodes"].append(ir_node)
+			"light":
+				ir["light_nodes"].append(ir_node)
+			_:
+				ir["fragment_nodes"].append(ir_node)
 
 	_add_identity_helper_if_used(ir)
 	return ir

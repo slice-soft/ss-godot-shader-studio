@@ -17,3 +17,4 @@ static func register_all(registry: NodeRegistry) -> void:
 	OutputNodes.register(registry)
 	UtilityNodes.register(registry)
 	EffectsNodes.register(registry)
+	LightingNodes.register(registry)

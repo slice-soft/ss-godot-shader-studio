@@ -644,11 +644,12 @@ func _on_domain_selected(index: int) -> void:
 
 
 func _swap_output_node(domain: String) -> void:
-	# Remove existing output node (any definition_id starting with "output/")
+	# Remove the existing main output node (Light / Vertex Offset outputs stay).
 	var old_pos := Vector2(400, 200)
+	var main_outputs: Array = _DOMAIN_OUTPUT.values()
 	for node in _document.get_all_nodes():
 		var inst := node as ShaderGraphNodeInstance
-		if inst.definition_id.begins_with("output/"):
+		if main_outputs.has(inst.definition_id):
 			old_pos = inst.position
 			_document.remove_node(inst.id)
 			break
