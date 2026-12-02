@@ -25,6 +25,12 @@ const SubgraphContract = preload("res://addons/ss_godot_shader_studio/core/graph
 ## never collide even when multiple subgraphs are embedded.
 static var _global_counter: int = 0
 
+## Godot 4.5's shader compiler crashes (FATAL index out of bounds) when it
+## constant-folds `mat4(1.0) * vec4(<constant>)`. Unconnected mat4 inputs use a
+## helper call instead, which the folder leaves alone.
+const MAT4_IDENTITY_CALL := "_sgs_mat4_identity()"
+const MAT4_IDENTITY_HELPER := "mat4 _sgs_mat4_identity() {\n\treturn mat4(1.0);\n}"
+
 
 static func _effective_inputs(
 		doc: ShaderGraphDocument,
@@ -68,6 +74,10 @@ static func _zero_value_for_type(port_type: int) -> Dictionary:
 			zero = "vec3(0.0)"
 		"vec4":
 			zero = "vec4(0.0)"
+		"mat3":
+			zero = "mat3(1.0)"
+		"mat4":
+			zero = MAT4_IDENTITY_CALL
 		"sampler2D":
 			zero = "sampler2D()"
 	return {"var_name": zero, "type": port_type}
@@ -317,7 +327,19 @@ static func build(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionar
 		else:
 			ir["fragment_nodes"].append(ir_node)
 
+	_add_identity_helper_if_used(ir)
 	return ir
+
+
+static func _add_identity_helper_if_used(ir: Dictionary) -> void:
+	if (ir["helper_functions"] as Array).has(MAT4_IDENTITY_HELPER):
+		return
+	for list_key in ["vertex_nodes", "fragment_nodes", "light_nodes"]:
+		for ir_node in ir.get(list_key, []):
+			for v in (ir_node["resolved_inputs"] as Dictionary).values():
+				if str(v["var_name"]).contains(MAT4_IDENTITY_CALL):
+					ir["helper_functions"].append(MAT4_IDENTITY_HELPER)
+					return
 
 
 # ---------------------------------------------------------------------------
@@ -572,6 +594,9 @@ static func _resolve_default(node: ShaderGraphNodeInstance, port: Dictionary) ->
 		"vec2":  zero = "vec2(0.0)"
 		"vec3":  zero = "vec3(0.0)"
 		"vec4":  zero = "vec4(0.0)"
+		# Unconnected matrices default to identity so transforms stay neutral.
+		"mat3":  zero = "mat3(1.0)"
+		"mat4":  zero = MAT4_IDENTITY_CALL
 	return {"var_name": zero, "type": port_type}
 
 
