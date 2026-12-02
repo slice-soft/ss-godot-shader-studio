@@ -113,10 +113,11 @@ static func _register_canvas_light(r: NodeRegistry) -> void:
 	var L := S.STAGE_LIGHT
 	var D := S.DOMAIN_CANVAS_ITEM
 
+	# LIGHT_COLOR already includes the PointLight2D texture (its falloff).
 	r.register_definition(_def("light2d/color", "Light2D Color", "Lighting",
-		["light color","light2d","2d light"],
-		[], [_p("color","Color",T.COLOR), _p("energy","Energy",T.FLOAT)],
-		"vec4 {color} = LIGHT_COLOR;\nfloat {energy} = LIGHT_ENERGY;", L, D))
+		["light color","light2d","2d light","falloff"],
+		[], [_p("color","Color",T.COLOR), _p("energy","Energy",T.FLOAT), _p("light","Color × Energy",T.VEC3)],
+		"vec4 {color} = LIGHT_COLOR;\nfloat {energy} = LIGHT_ENERGY;\nvec3 {light} = LIGHT_COLOR.rgb * LIGHT_ENERGY;", L, D))
 
 	r.register_definition(_def("light2d/direction", "Light2D Direction", "Lighting",
 		["light direction","light2d direction","2d light vector"],
@@ -128,11 +129,11 @@ static func _register_canvas_light(r: NodeRegistry) -> void:
 		[], [_p("pos","Position",T.VEC3), _p("is_directional","Is Directional",T.FLOAT)],
 		"vec3 {pos} = LIGHT_POSITION;\nfloat {is_directional} = LIGHT_IS_DIRECTIONAL ? 1.0 : 0.0;", L, D))
 
+	# LIGHT is write-only in canvas light(); the surface colour comes from COLOR.
 	r.register_definition(_def("light2d/surface", "Surface (Light2D)", "Lighting",
 		["normal","color","light vertex","2d surface"],
-		[], [_p("normal","Normal",T.VEC3), _p("color","Color",T.COLOR),
-			_p("light","Default Light",T.COLOR), _p("vertex","Light Vertex",T.VEC3)],
-		"vec3 {normal} = NORMAL;\nvec4 {color} = COLOR;\nvec4 {light} = LIGHT;\nvec3 {vertex} = LIGHT_VERTEX;",
+		[], [_p("normal","Normal",T.VEC3), _p("color","Color",T.COLOR), _p("vertex","Light Vertex",T.VEC3)],
+		"vec3 {normal} = NORMAL;\nvec4 {color} = COLOR;\nvec3 {vertex} = LIGHT_VERTEX;",
 		L, D))
 
 	r.register_definition(_def("output/canvas_light", "Light2D Output", "Output",
