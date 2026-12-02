@@ -178,7 +178,7 @@ static func _register_image_effects(r: NodeRegistry) -> void:
 		["grayscale","greyscale","luma","luminance"],
 		[_p("color","Color",T.VEC3)],
 		[_p("result","Result",T.FLOAT)],
-		"float {result} = dot({color}, vec3(0.299, 0.587, 0.114));", S.STAGE_ANY, S.DOMAIN_ALL))
+		"float {result} = dot({color}, vec3(0.2126, 0.7152, 0.0722));", S.STAGE_ANY, S.DOMAIN_ALL))
 
 	r.register_definition(_def("image/gamma_to_linear", "Gamma To Linear", "Image Effects",
 		["gamma to linear","srgb to linear","gamma decode","linearize color"],

@@ -10,14 +10,14 @@ render_mode unshaded, fog_disabled, shadows_disabled;
 uniform sampler2D _sgs_depth_sampler : hint_depth_texture, filter_nearest, repeat_disable;
 uniform sampler2D _sgs_normal_roughness_sampler : hint_normal_roughness_texture, filter_nearest, repeat_disable;
 uniform sampler2D _sgs_screen_sampler : hint_screen_texture, filter_linear_mipmap, repeat_disable;
-uniform float depth_sensitivity = 0.06;
-uniform float edge_darkening = 1.4;
+uniform float depth_sensitivity: hint_range(0.0, 1.0, 0.001) = 0.06;
+uniform float edge_darkening: hint_range(0.0, 3.0, 0.01) = 1.4;
 uniform vec4 ink_color: source_color = vec4(0.14, 0.11, 0.13, 1.0);
-uniform float line_width = 1.2;
-uniform float normal_sensitivity = 0.25;
-uniform float paint_radius = 2.0;
+uniform float line_width: hint_range(0.0, 3.0, 0.01) = 1.2;
+uniform float normal_sensitivity: hint_range(0.0, 1.0, 0.001) = 0.25;
+uniform float paint_radius: hint_range(0.0, 4.0, 0.01) = 2.0;
 uniform vec4 paper_tint: source_color = vec4(0.97, 0.94, 0.86, 1.0);
-uniform float wobble_strength = 0.004;
+uniform float wobble_strength: hint_range(0.0, 1.0, 0.001) = 0.004;
 
 vec2 _sgs_grad_hash(vec2 p) {
 	p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));

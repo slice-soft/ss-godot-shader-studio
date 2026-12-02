@@ -24,6 +24,9 @@ var auto_uniform: Dictionary = {}
 ## Godot's shading language has no local sampler variables, so they must be
 ## referenced by name.
 var alias_expression: String = ""
+## Internal nodes the compiler inserts itself (e.g. subgraph ports); never offered
+## in the node search.
+var hidden: bool = false
 
 
 func get_id() -> String:           return id

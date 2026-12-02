@@ -6,12 +6,12 @@
 shader_type canvas_item;
 
 uniform sampler2D _sgs_screen_sampler : hint_screen_texture, filter_linear_mipmap, repeat_disable;
-uniform float boil_fps = 4.0;
-uniform float edge_darkening = 1.6;
-uniform float granulation = 0.6;
-uniform float paint_radius = 3.0;
+uniform float boil_fps: hint_range(0.0, 8.0, 0.01) = 4.0;
+uniform float edge_darkening: hint_range(0.0, 4.0, 0.01) = 1.6;
+uniform float granulation: hint_range(0.0, 2.0, 0.01) = 0.6;
+uniform float paint_radius: hint_range(0.0, 6.0, 0.01) = 3.0;
 uniform vec4 paper_tint: source_color = vec4(0.97, 0.94, 0.86, 1.0);
-uniform float wobble_strength = 0.006;
+uniform float wobble_strength: hint_range(0.0, 1.0, 0.001) = 0.006;
 
 vec2 _sgs_grad_hash(vec2 p) {
 	p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));

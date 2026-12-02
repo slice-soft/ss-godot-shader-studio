@@ -6,14 +6,14 @@
 shader_type fog;
 
 uniform vec3 clear_center = vec3(0.0, -1000.0, 0.0);
-uniform float clear_falloff = 2.0;
-uniform float clear_radius = 2.5;
-uniform float density = 1.4;
+uniform float clear_falloff: hint_range(0.01, 10.0, 0.01) = 2.0;
+uniform float clear_radius: hint_range(0.0, 20.0, 0.01) = 2.5;
+uniform float density: hint_range(0.0, 10.0, 0.01) = 1.4;
 uniform vec3 drift = vec3(0.6, 0.05, 0.25);
-uniform float edge_fade = 2.0;
+uniform float edge_fade: hint_range(0.01, 10.0, 0.01) = 2.0;
 uniform vec4 fog_color: source_color = vec4(0.86, 0.89, 0.95, 1.0);
-uniform float glow = 0.25;
-uniform float noise_scale = 0.25;
+uniform float glow: hint_range(0.0, 2.0, 0.001) = 0.25;
+uniform float noise_scale: hint_range(0.0, 2.0, 0.001) = 0.25;
 
 vec3 _sgs_grad_hash3(vec3 p) {
 	p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)));

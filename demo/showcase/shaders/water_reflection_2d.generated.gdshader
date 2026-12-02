@@ -6,11 +6,11 @@
 shader_type canvas_item;
 
 uniform sampler2D _sgs_screen_sampler : hint_screen_texture, filter_linear_mipmap, repeat_disable;
-uniform float tint = 0.4;
+uniform float tint: hint_range(0.0, 1.0, 0.001) = 0.4;
 uniform vec4 water_color: source_color = vec4(0.16, 0.4, 0.58, 1.0);
-uniform float wave_amplitude = 0.0015;
-uniform float wave_frequency = 160.0;
-uniform float wave_speed = 2.5;
+uniform float wave_amplitude: hint_range(0.0, 0.05, 0.001) = 0.0015;
+uniform float wave_frequency: hint_range(0.0, 400.0, 0.01) = 160.0;
+uniform float wave_speed: hint_range(0.0, 10.0, 0.01) = 2.5;
 
 void fragment() {
 	float _t0 = TIME;

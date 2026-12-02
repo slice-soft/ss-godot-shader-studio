@@ -7,6 +7,8 @@ const SubgraphContract = preload("res://addons/ss_godot_shader_studio/core/graph
 
 
 func validate(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionary:
+	# Reroutes are wiring only: check the edges they stand for (source → consumer).
+	doc = doc.without_reroutes()
 	var issues: Array = []
 	_pass_structural(doc, registry, issues)
 	if _has_errors(issues):
@@ -17,12 +19,34 @@ func validate(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionary:
 	_pass_typing(doc, registry, issues)
 	if _has_errors(issues):
 		return {"success": false, "issues": issues}
-	_pass_stage(doc, registry, issues)
 	_pass_cycles(doc, issues)
+	# Stage placement, wiring inside subgraphs and texture inputs are checked on the
+	# graph the compiler really builds, with subgraphs inlined. Issues found on an
+	# inlined node are reported on the Subgraph node that holds it.
+	var flat := SubgraphFlattener.flatten(doc) if SubgraphFlattener.has_subgraphs(doc) else doc
+	var flat_issues: Array = []
+	if flat != doc:
+		_pass_typing(flat, registry, flat_issues)
+	_pass_stage(flat, registry, flat_issues)
+	_pass_required_samplers(flat, registry, flat_issues)
+	_pass_parameters(flat, flat_issues)
+	_merge_flat_issues(issues, flat_issues)
 	_pass_outputs(doc, registry, issues)
-	_pass_required_samplers(doc, registry, issues)
 	_pass_render_modes(doc, issues)
 	return {"success": not _has_errors(issues), "issues": issues}
+
+
+func _merge_flat_issues(issues: Array, flat_issues: Array) -> void:
+	for issue in flat_issues:
+		var node_id: String = issue["node_id"]
+		var outer := SubgraphFlattener.outer_node_id(node_id)
+		if outer != node_id:
+			issue = issue.duplicate()
+			issue["node_id"] = outer
+			issue["port_id"] = ""
+			issue["message"] = "Inside subgraph: " + str(issue["message"])
+		if not issues.has(issue):
+			issues.append(issue)
 
 
 func _has_errors(issues: Array) -> bool:
@@ -213,10 +237,6 @@ func _pass_typing(doc: ShaderGraphDocument, registry: NodeRegistry, issues: Arra
 		var to_node   := doc.get_node(edge.to_node_id)
 		if from_node == null or to_node == null:
 			continue
-		# Reroute nodes are type-transparent pass-throughs; skip type checks at their ports.
-		if from_node.definition_id == "utility/reroute" \
-				or to_node.definition_id == "utility/reroute":
-			continue
 		var from_ports := _effective_outputs(doc, from_node, registry)
 		var to_ports := _effective_inputs(doc, to_node, registry)
 		var from_type := _port_type(from_ports, edge.from_port_id)
@@ -314,6 +334,98 @@ func _pass_required_samplers(doc: ShaderGraphDocument, registry: NodeRegistry, i
 				continue
 			issues.append(_issue(2, node.id, port["id"],
 				"Texture input '%s' must be connected (e.g. a Texture2D Parameter or a Sampler node)." % port["name"], "E018"))
+
+
+# ---- Pass: Parameter names ----
+# A parameter's name becomes a uniform in the generated shader, so it must be a
+# valid identifier that no keyword, Godot built-in or generated name already
+# uses. Several nodes may share a name (one uniform), but only with one type.
+
+const _GLSL_RESERVED := [
+	"void", "bool", "int", "uint", "float", "double",
+	"vec2", "vec3", "vec4", "bvec2", "bvec3", "bvec4", "ivec2", "ivec3", "ivec4",
+	"uvec2", "uvec3", "uvec4", "mat2", "mat3", "mat4",
+	"sampler2D", "isampler2D", "usampler2D", "sampler2DArray", "isampler2DArray",
+	"usampler2DArray", "sampler3D", "isampler3D", "usampler3D", "samplerCube",
+	"samplerCubeArray", "samplerExternalOES",
+	"if", "else", "for", "while", "do", "switch", "case", "default", "break",
+	"continue", "return", "discard", "const", "uniform", "varying", "in", "out",
+	"inout", "flat", "smooth", "lowp", "mediump", "highp", "true", "false",
+	"struct", "shader_type", "render_mode", "instance", "global", "group_uniforms",
+	"precision", "stencil_mode",
+	# built-in functions
+	"radians", "degrees", "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh",
+	"tanh", "asinh", "acosh", "atanh", "pow", "exp", "log", "exp2", "log2", "sqrt",
+	"inversesqrt", "abs", "sign", "floor", "trunc", "round", "roundEven", "ceil",
+	"fract", "mod", "modf", "min", "max", "clamp", "mix", "fma", "step", "smoothstep",
+	"isnan", "isinf", "floatBitsToInt", "floatBitsToUint", "intBitsToFloat",
+	"uintBitsToFloat", "frexp", "ldexp", "packHalf2x16", "unpackHalf2x16",
+	"packUnorm2x16", "unpackUnorm2x16", "packSnorm2x16", "unpackSnorm2x16",
+	"packUnorm4x8", "unpackUnorm4x8", "packSnorm4x8", "unpackSnorm4x8",
+	"length", "distance", "dot", "cross", "normalize", "reflect", "refract",
+	"faceforward", "matrixCompMult", "outerProduct", "transpose", "determinant",
+	"inverse", "lessThan", "greaterThan", "lessThanEqual", "greaterThanEqual", "equal",
+	"notEqual", "any", "all", "not", "textureSize", "textureQueryLod",
+	"textureQueryLevels", "texture", "textureProj", "textureLod", "textureProjLod",
+	"textureGrad", "textureProjGrad", "textureGather", "texelFetch", "dFdx", "dFdy",
+	"dFdxCoarse", "dFdyCoarse", "dFdxFine", "dFdyFine", "fwidth", "fwidthCoarse",
+	"fwidthFine", "bitfieldExtract", "bitfieldInsert", "bitfieldReverse", "bitCount",
+	"findLSB", "findMSB", "umulExtended", "imulExtended", "uaddCarry", "usubBorrow",
+]
+const _GODOT_BUILTINS := [
+	"TIME", "PI", "TAU", "E", "VERTEX", "VERTEX_ID", "NORMAL", "TANGENT", "BINORMAL",
+	"UV", "UV2", "COLOR", "POINT_SIZE", "MODEL_MATRIX", "MODEL_NORMAL_MATRIX",
+	"VIEW_MATRIX", "INV_VIEW_MATRIX", "PROJECTION_MATRIX", "INV_PROJECTION_MATRIX",
+	"MODELVIEW_MATRIX", "MODELVIEW_NORMAL_MATRIX", "VIEWPORT_SIZE", "FRAGCOORD",
+	"SCREEN_UV", "FRONT_FACING", "VIEW", "LIGHT", "LIGHT_COLOR", "LIGHT_IS_DIRECTIONAL",
+	"ATTENUATION", "DIFFUSE_LIGHT", "SPECULAR_LIGHT", "SPECULAR_AMOUNT", "ALBEDO",
+	"ALPHA", "ALPHA_SCISSOR_THRESHOLD", "METALLIC", "ROUGHNESS", "SPECULAR",
+	"EMISSION", "AO", "AO_LIGHT_AFFECT", "NORMAL_MAP", "NORMAL_MAP_DEPTH", "RIM",
+	"RIM_TINT", "CLEARCOAT", "CLEARCOAT_ROUGHNESS", "ANISOTROPY", "ANISOTROPY_FLOW",
+	"SSS_STRENGTH", "BACKLIGHT", "DEPTH", "TEXTURE", "TEXTURE_PIXEL_SIZE",
+	"SCREEN_PIXEL_SIZE", "POINT_COORD", "AT_LIGHT_PASS", "LIGHT_POSITION",
+	"LIGHT_DIRECTION", "LIGHT_ENERGY", "SHADOW_MODULATE", "SDF", "VELOCITY", "CUSTOM",
+	"INDEX", "LIFETIME", "DELTA", "NUMBER", "RANDOM_SEED", "RESTART", "ACTIVE",
+	"TRANSFORM", "EMISSION_TRANSFORM", "EYEDIR", "POSITION", "SKY_COORDS",
+	"HALF_RES_COLOR", "QUARTER_RES_COLOR", "RADIANCE", "AT_CUBEMAP_PASS",
+	"AT_HALF_RES_PASS", "AT_QUARTER_RES_PASS", "WORLD_POSITION", "OBJECT_POSITION",
+	"UVW", "SIZE", "DENSITY", "INSTANCE_ID", "INSTANCE_CUSTOM", "OUTPUT_IS_SRGB",
+	"CAMERA_POSITION_WORLD", "CAMERA_DIRECTION_WORLD", "NODE_POSITION_WORLD",
+	"LIGHT0_DIRECTION", "LIGHT0_COLOR", "LIGHT0_ENERGY", "LIGHT0_ENABLED",
+]
+
+
+static func is_valid_parameter_name(param_name: String) -> bool:
+	var re := RegEx.create_from_string("^[A-Za-z_][A-Za-z0-9_]*$")
+	if re.search(param_name) == null:
+		return false
+	if param_name in _GLSL_RESERVED or param_name in _GODOT_BUILTINS:
+		return false
+	if param_name.begins_with("gl_") or param_name.begins_with("_sgs"):
+		return false
+	# Names the compiler generates for node outputs and varyings.
+	return RegEx.create_from_string("^_[tv][0-9]+$").search(param_name) == null
+
+
+func _pass_parameters(doc: ShaderGraphDocument, issues: Array) -> void:
+	var type_by_name: Dictionary = {}
+	for n in doc.get_all_nodes():
+		var node := n as ShaderGraphNodeInstance
+		if not node.definition_id.begins_with("parameter/"):
+			continue
+		var raw = node.get_property("param_name")
+		var param_name := str(raw) if raw != null else ""
+		if param_name.is_empty():
+			continue
+		if not is_valid_parameter_name(param_name):
+			issues.append(_issue(2, node.id, "param_name",
+				"'%s' cannot be a parameter name: use letters, digits and _, not a GLSL keyword or Godot built-in." % param_name, "E060"))
+			continue
+		if type_by_name.has(param_name) and type_by_name[param_name] != node.definition_id:
+			issues.append(_issue(2, node.id, "param_name",
+				"Parameter name '%s' is already used by a %s parameter." % [param_name, String(type_by_name[param_name]).get_file()], "E061"))
+		elif not type_by_name.has(param_name):
+			type_by_name[param_name] = node.definition_id
 
 
 # ---- Pass: Render modes ----

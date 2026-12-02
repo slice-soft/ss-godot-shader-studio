@@ -7,10 +7,10 @@ shader_type spatial;
 
 uniform vec4 base_color: source_color = vec4(0.86, 0.47, 0.36, 1.0);
 uniform vec4 edge_color: source_color = vec4(1.0, 0.55, 0.15, 1.0);
-uniform float edge_width = 0.08;
-uniform float glow = 6.0;
-uniform float noise_scale = 2.2;
-uniform float threshold = 0.0;
+uniform float edge_width: hint_range(0.0, 0.5, 0.001) = 0.08;
+uniform float glow: hint_range(0.0, 20.0, 0.01) = 6.0;
+uniform float noise_scale: hint_range(0.0, 10.0, 0.01) = 2.2;
+uniform float threshold: hint_range(0.0, 1.0, 0.001) = 0.0;
 
 varying vec3 _v0;
 

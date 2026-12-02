@@ -5,17 +5,17 @@
 // ============================================================
 shader_type spatial;
 
-uniform float blend = 0.2;
-uniform float edge_noise = 0.8;
+uniform float blend: hint_range(0.0, 2.0, 0.001) = 0.2;
+uniform float edge_noise: hint_range(0.0, 4.0, 0.01) = 0.8;
 uniform vec4 grass: source_color = vec4(0.36, 0.58, 0.28, 1.0);
-uniform float noise_scale = 0.6;
+uniform float noise_scale: hint_range(0.0, 4.0, 0.01) = 0.6;
 uniform vec4 rock: source_color = vec4(0.55, 0.53, 0.52, 1.0);
-uniform float rock_height = 4.6;
+uniform float rock_height: hint_range(0.0, 20.0, 0.01) = 4.6;
 uniform vec4 sand: source_color = vec4(0.93, 0.84, 0.62, 1.0);
-uniform float sand_top = 1.1;
-uniform float water_level = 0.0;
+uniform float sand_top: hint_range(-2.0, 10.0, 0.01) = 1.1;
+uniform float water_level: hint_range(-5.0, 5.0, 0.01) = 0.0;
 uniform vec4 wet_sand: source_color = vec4(0.62, 0.52, 0.38, 1.0);
-uniform float wet_width = 0.35;
+uniform float wet_width: hint_range(0.0, 2.0, 0.001) = 0.35;
 
 varying vec3 _v0;
 

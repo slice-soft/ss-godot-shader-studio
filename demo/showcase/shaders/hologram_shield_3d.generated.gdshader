@@ -7,10 +7,10 @@ shader_type spatial;
 
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
 
-uniform float intensity = 1.4;
-uniform float line_density = 14.0;
-uniform float rim_power = 2.5;
-uniform float scroll_speed = 0.8;
+uniform float intensity: hint_range(0.0, 5.0, 0.01) = 1.4;
+uniform float line_density: hint_range(0.0, 60.0, 0.01) = 14.0;
+uniform float rim_power: hint_range(0.1, 8.0, 0.01) = 2.5;
+uniform float scroll_speed: hint_range(-5.0, 5.0, 0.01) = 0.8;
 uniform vec4 shield_color: source_color = vec4(0.3, 0.8, 1.0, 1.0);
 
 varying vec3 _v0;

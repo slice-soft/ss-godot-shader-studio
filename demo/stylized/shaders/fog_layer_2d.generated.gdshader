@@ -5,10 +5,10 @@
 // ============================================================
 shader_type canvas_item;
 
-uniform float density = 0.85;
-uniform float fade_height = 0.75;
+uniform float density: hint_range(0.0, 2.0, 0.01) = 0.85;
+uniform float fade_height: hint_range(0.0, 2.0, 0.01) = 0.75;
 uniform vec4 fog_color: source_color = vec4(0.92, 0.93, 0.96, 1.0);
-uniform float noise_scale = 3.0;
+uniform float noise_scale: hint_range(0.0, 6.0, 0.01) = 3.0;
 uniform vec2 speed = vec2(0.015, 0.0);
 
 vec2 _sgs_grad_hash(vec2 p) {

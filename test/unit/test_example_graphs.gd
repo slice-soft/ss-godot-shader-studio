@@ -45,4 +45,4 @@ func test_particles_example_graph_compiles() -> void:
 	assert_true(result["success"])
 	assert_contains(result["shader_code"], "shader_type particles;")
 	assert_contains(result["shader_code"], "VELOCITY =")
-	assert_contains(result["shader_code"], "node_20_sg__")
+	assert_contains(result["shader_code"], "_hsv_c_", "the HSV subgraph is inlined")

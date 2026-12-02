@@ -7,15 +7,15 @@ shader_type spatial;
 
 uniform sampler2D _sgs_depth_fade_tex : hint_depth_texture, repeat_disable, filter_nearest;
 uniform vec4 deep_color: source_color = vec4(0.04, 0.22, 0.42, 1.0);
-uniform float depth_range = 2.5;
+uniform float depth_range: hint_range(0.01, 20.0, 0.01) = 2.5;
 uniform vec4 foam_color: source_color = vec4(1.0, 1.0, 1.0, 1.0);
-uniform float foam_distance = 0.7;
-uniform float foam_noise_scale = 2.5;
-uniform float shallow_alpha = 0.45;
+uniform float foam_distance: hint_range(0.01, 4.0, 0.01) = 0.7;
+uniform float foam_noise_scale: hint_range(0.0, 10.0, 0.01) = 2.5;
+uniform float shallow_alpha: hint_range(0.0, 1.0, 0.001) = 0.45;
 uniform vec4 shallow_color: source_color = vec4(0.36, 0.86, 0.8, 1.0);
-uniform float wave_height = 0.06;
-uniform float wave_scale = 0.6;
-uniform float wave_speed = 1.2;
+uniform float wave_height: hint_range(0.0, 1.0, 0.001) = 0.06;
+uniform float wave_scale: hint_range(0.0, 4.0, 0.01) = 0.6;
+uniform float wave_speed: hint_range(0.0, 5.0, 0.01) = 1.2;
 
 varying vec3 _v0;
 
