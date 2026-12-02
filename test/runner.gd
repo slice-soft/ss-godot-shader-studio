@@ -76,6 +76,8 @@ func _collect_suites() -> Dictionary:
 		"res://test/unit/test_validation_engine.gd",
 		"res://test/unit/test_ir_builder.gd",
 		"res://test/unit/test_compiler.gd",
+		"res://test/unit/test_stylized_nodes.gd",
+		"res://test/unit/test_render_modes.gd",
 		"res://test/unit/test_stage_resolver.gd",
 		"res://test/unit/test_light_stage.gd",
 		"res://test/unit/test_example_graphs.gd",
@@ -84,6 +86,7 @@ func _collect_suites() -> Dictionary:
 		"res://test/integration/test_shader_editor_panel_integration.gd",
 		"res://test/integration/test_graph_canvas_integration.gd",
 		"res://test/integration/test_shader_preview_integration.gd",
+		"res://test/integration/test_godot_shader_parser.gd",
 	]
 
 	var suites: Array = []

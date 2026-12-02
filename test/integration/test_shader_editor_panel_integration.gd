@@ -121,3 +121,28 @@ func _free_node(node: Node) -> void:
 	if node.get_parent() != null:
 		node.get_parent().remove_child(node)
 	node.free()
+
+
+func test_render_mode_menu_toggles_document_modes() -> void:
+	var menu := _panel.get_node("VBoxContainer/HBoxContainer/RenderModeMenu") as MenuButton
+	assert_not_null(menu)
+	var cull_front: int = _panel._render_mode_ids.find("cull_front")
+	var cull_back: int = _panel._render_mode_ids.find("cull_back")
+	assert_true(cull_front >= 0, "spatial menu lists cull_front")
+	_panel._on_render_mode_id_pressed(cull_back)
+	_panel._on_render_mode_id_pressed(cull_front)
+	assert_eq(_panel._document.get_render_modes(), ["cull_front"], "exclusive group keeps one mode")
+	var popup := menu.get_popup()
+	assert_true(popup.is_item_checked(popup.get_item_index(cull_front)))
+	assert_false(popup.is_item_checked(popup.get_item_index(cull_back)))
+	assert_eq(menu.text, "Render Modes (1)")
+	_panel._on_render_mode_id_pressed(cull_front)
+	assert_eq(_panel._document.get_render_modes(), [])
+
+
+func test_domain_switch_drops_incompatible_render_modes() -> void:
+	_panel._document.set_render_modes(["cull_front", "unshaded"])
+	_panel._on_domain_selected(1)  # canvas_item
+	assert_eq(_panel._document.get_render_modes(), ["unshaded"])
+	assert_true(_panel._render_mode_ids.has("light_only"))
+	assert_false(_panel._render_mode_ids.has("cull_front"))

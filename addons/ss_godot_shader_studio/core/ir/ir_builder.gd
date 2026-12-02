@@ -124,7 +124,9 @@ static func build(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionar
 			continue
 		for port in _effective_outputs(doc, node, registry):
 			var key := "%s::%s" % [node_id, port["id"]]
-			if node.definition_id.begins_with("parameter/"):
+			if not def.alias_expression.is_empty():
+				var_map[key] = {"var_name": def.alias_expression, "type": port["type"]}
+			elif node.definition_id.begins_with("parameter/"):
 				# Output var_name IS the uniform name — downstream nodes reference it directly.
 				var param_name: String = str(node.get_property("param_name")) \
 						if node.get_property("param_name") != null else ("param_%d" % _global_counter)
@@ -260,6 +262,7 @@ static func build(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionar
 			continue
 
 		var transparent := (node.definition_id == "utility/reroute"
+				or not def.alias_expression.is_empty()
 				or node.definition_id.begins_with("parameter/")
 				or node.definition_id == "subgraph/input"
 				or node.definition_id == "subgraph/output")
@@ -430,6 +433,9 @@ static func _expand_subgraph_doc(
 			continue
 		for port in _effective_outputs(sg_doc, node, registry):
 			var key := "%s::%s" % [node_id, port["id"]]
+			if not def.alias_expression.is_empty():
+				sg_var_map[key] = {"var_name": def.alias_expression, "type": port["type"]}
+				continue
 			sg_var_map[key] = {"var_name": "%s_t%d" % [prefix, _global_counter], "type": port["type"]}
 			_global_counter += 1
 
@@ -476,7 +482,10 @@ static func _expand_subgraph_doc(
 				outputs[out_name] = _zero_value_for_type(SubgraphContract.get_output_port_type(node))
 			continue
 
+		_collect_definition_extras(def, ir)
+
 		if node.definition_id == "utility/reroute" \
+				or not def.alias_expression.is_empty() \
 				or node.definition_id.begins_with("parameter/"):
 			continue  # transparent within subgraph too
 
@@ -517,6 +526,19 @@ static func _expand_subgraph_doc(
 			ir["fragment_nodes"].append(ir_node)
 
 	return outputs
+
+
+## Helpers and auto-uniforms of nodes living inside a subgraph must reach the parent
+## shader too; the top-level collection passes only see the parent's own nodes.
+static func _collect_definition_extras(def: ShaderNodeDefinition, ir: Dictionary) -> void:
+	for hf: String in def.helper_functions:
+		if not (ir["helper_functions"] as Array).has(hf):
+			ir["helper_functions"].append(hf)
+	if not def.auto_uniform.is_empty():
+		for u in ir["uniforms"]:
+			if u["name"] == def.auto_uniform["name"]:
+				return
+		ir["uniforms"].append(def.auto_uniform.duplicate())
 
 
 static func _load_subgraph(path: String) -> ShaderGraphDocument:

@@ -832,8 +832,11 @@ func apply_port_defaults(node_inst: ShaderGraphNodeInstance) -> void:
 	var def_id := node_inst.get_definition_id()
 	if PORT_DEFAULTS.has(def_id):
 		var defaults: Dictionary = PORT_DEFAULTS[def_id]
+		# Seed only missing values: this also runs when a saved graph is loaded, and
+		# must not overwrite inline values the user typed.
 		for key in defaults:
-			node_inst.set_property(key, defaults[key])
+			if node_inst.get_property(key) == null:
+				node_inst.set_property(key, defaults[key])
 	# Custom function: seed with a no-op expression so the node compiles immediately.
 	if def_id == "utility/custom_function":
 		if node_inst.get_property("body") == null:

@@ -18,3 +18,4 @@ static func register_all(registry: NodeRegistry) -> void:
 	UtilityNodes.register(registry)
 	EffectsNodes.register(registry)
 	LightingNodes.register(registry)
+	StylizedNodes.register(registry)

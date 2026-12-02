@@ -8,6 +8,8 @@ var format_version: int = 1
 var shader_domain: String = "spatial"
 var stage_config: Dictionary = {"has_vertex": true, "has_fragment": true, "has_light": false}
 var parameters: Array = []
+## Godot render_mode flags emitted after shader_type (see SGSRenderModes).
+var render_modes: Array = []
 var subgraph_refs: Array = []
 var editor_state: Dictionary = {}
 
@@ -27,6 +29,7 @@ func get_format_version() -> int:   return format_version
 func get_shader_domain() -> String: return shader_domain
 func get_stage_config() -> Dictionary: return stage_config
 func get_parameters() -> Array:     return parameters
+func get_render_modes() -> Array:   return render_modes
 func get_subgraph_refs() -> Array:  return subgraph_refs
 func get_editor_state() -> Dictionary: return editor_state
 func get_generated_shader_dir() -> String: return str(editor_state.get("generated_shader_dir", ""))
@@ -37,6 +40,7 @@ func set_format_version(v: int) -> void:   format_version = v
 func set_shader_domain(v: String) -> void: shader_domain = v
 func set_stage_config(v: Dictionary) -> void: stage_config = v
 func set_parameters(v: Array) -> void:     parameters = v
+func set_render_modes(v: Array) -> void:   render_modes = v.duplicate()
 func set_subgraph_refs(v: Array) -> void:  subgraph_refs = v
 func set_editor_state(v: Dictionary) -> void: editor_state = v
 func set_generated_shader_dir(v: String) -> void: editor_state["generated_shader_dir"] = v
