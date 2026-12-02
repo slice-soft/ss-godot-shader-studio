@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.11.0-rc.1](https://github.com/slice-soft/ss-godot-shader-studio/compare/ss_godot_shader_studio-v0.10.0...ss_godot_shader_studio-v0.11.0-rc.1) (2026-12-02)
+
+
+### Features
+
+* **preview:** R/G/B/Alpha/UV views in the main preview ([#82](https://github.com/slice-soft/ss-godot-shader-studio/issues/82)) ([#83](https://github.com/slice-soft/ss-godot-shader-studio/issues/83)) ([9eefcbb](https://github.com/slice-soft/ss-godot-shader-studio/commit/9eefcbbaab2e603e61120d86d1481a70393c3ada))
+
+
+### Bug Fixes
+
+* **validation:** each output node may appear once per graph ([#80](https://github.com/slice-soft/ss-godot-shader-studio/issues/80)) ([#81](https://github.com/slice-soft/ss-godot-shader-studio/issues/81)) ([d8ed3d3](https://github.com/slice-soft/ss-godot-shader-studio/commit/d8ed3d32cca889763d9fbcd65cb0d4d0f2e560d3))
+
 ## [0.10.0-rc.2](https://github.com/slice-soft/ss-godot-shader-studio/compare/ss_godot_shader_studio-v0.10.0-rc.1...ss_godot_shader_studio-v0.10.0-rc.2) (2026-12-02)
 
 
