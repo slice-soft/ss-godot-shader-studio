@@ -148,6 +148,15 @@ func _make_banner(source_name: String) -> String:
 	)
 
 
+## light() is only emitted when the graph has light-stage nodes: its mere presence
+## replaces Godot's built-in lighting model.
+func _emit_light(ir: Dictionary) -> String:
+	var light_nodes: Array = ir.get("light_nodes", [])
+	if light_nodes.is_empty():
+		return ""
+	return "\nvoid light() {\n" + _emit_nodes(light_nodes) + "}\n"
+
+
 # ---- Spatial emit ----
 
 func _emit_spatial(ir: Dictionary) -> String:
@@ -165,6 +174,7 @@ func _emit_spatial(ir: Dictionary) -> String:
 	code += "void fragment() {\n"
 	code += _emit_nodes(ir["fragment_nodes"])
 	code += "}\n"
+	code += _emit_light(ir)
 
 	return code
 
@@ -186,6 +196,7 @@ func _emit_canvas_item(ir: Dictionary) -> String:
 	code += "void fragment() {\n"
 	code += _emit_nodes(ir["fragment_nodes"])
 	code += "}\n"
+	code += _emit_light(ir)
 
 	return code
 

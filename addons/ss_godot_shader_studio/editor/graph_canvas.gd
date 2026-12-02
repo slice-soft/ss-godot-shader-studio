@@ -118,7 +118,9 @@ func _get_stage_flag() -> int:
 	var flag := 0
 	if cfg.get("has_vertex",   false): flag |= SGSTypes.STAGE_VERTEX
 	if cfg.get("has_fragment", false): flag |= SGSTypes.STAGE_FRAGMENT
-	if cfg.get("has_light",    false): flag |= SGSTypes.STAGE_LIGHT
+	# light() is emitted on demand, so light nodes are always offered where Godot has one.
+	if cfg.get("has_light", false) or _document.shader_domain in ["spatial", "canvas_item"]:
+		flag |= SGSTypes.STAGE_LIGHT
 	return flag if flag != 0 else SGSTypes.STAGE_ANY
 
 

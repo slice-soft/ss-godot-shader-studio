@@ -257,6 +257,9 @@ func _pass_stage(doc: ShaderGraphDocument, registry: NodeRegistry, issues: Array
 		elif node.stage_scope == "fragment" and not def.supports_stage(SGSTypes.STAGE_FRAGMENT):
 			issues.append(_issue(2, node.id, "",
 				"Node '%s' does not support fragment stage" % node.definition_id, "E012"))
+		elif node.stage_scope == "light" and not def.supports_stage(SGSTypes.STAGE_LIGHT):
+			issues.append(_issue(2, node.id, "",
+				"Node '%s' does not support light stage" % node.definition_id, "E017"))
 
 	for entry in doc.get_all_edges():
 		var edge := entry as ShaderGraphEdge
@@ -276,12 +279,17 @@ func _pass_stage(doc: ShaderGraphDocument, registry: NodeRegistry, issues: Array
 		var to_stage: String = stage_by_node.get(to_node.id, StageResolver.FRAGMENT)
 		if from_stage == to_stage:
 			continue
+		var from_rank := StageResolver.stage_rank(from_stage)
+		var to_rank := StageResolver.stage_rank(to_stage)
 		if from_stage == "fragment" and to_stage == "vertex":
 			issues.append(_issue(2, to_node.id, edge.to_port_id,
 				"Fragment-stage data cannot feed vertex-stage input '%s'." % edge.to_port_id, "E014"))
-		elif from_stage == "vertex" and to_stage == "fragment" and not _supports_stage_varyings(domain):
+		elif from_stage == "light":
 			issues.append(_issue(2, to_node.id, edge.to_port_id,
-				"Domain '%s' does not support automatic vertex-to-fragment varying transfer." % domain, "E015"))
+				"Light-stage data cannot feed %s-stage input '%s'." % [to_stage, edge.to_port_id], "E016"))
+		elif from_rank < to_rank and not _supports_stage_varyings(domain):
+			issues.append(_issue(2, to_node.id, edge.to_port_id,
+				"Domain '%s' does not support automatic %s-to-%s varying transfer." % [domain, from_stage, to_stage], "E015"))
 
 
 # ---- Pass: unconnected sampler inputs ----
