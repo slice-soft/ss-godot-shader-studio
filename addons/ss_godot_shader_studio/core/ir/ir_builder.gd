@@ -182,6 +182,8 @@ static func build(doc: ShaderGraphDocument, registry: NodeRegistry) -> Dictionar
 			var tex_hint_str := str(tex_hint) if tex_hint != null else ""
 			if not tex_hint_str.is_empty():
 				glsl_hint = ": %s" % tex_hint_str
+		elif node.definition_id == "parameter/float" or node.definition_id == "parameter/int":
+			glsl_hint = _slider_hint(node, node.definition_id == "parameter/int")
 		var dv: Variant = node.get_property("default_value")
 		ir["uniforms"].append({
 			"name":          param_name,
@@ -312,6 +314,37 @@ static func _keep_helpers_off_uniform_names(ir: Dictionary) -> void:
 		for i in helpers.size():
 			if re.search(helpers[i]) != null:
 				helpers[i] = re.sub(helpers[i], "_sgsl_" + uname, true)
+
+
+## ": hint_range(min, max, step)" for a float/int parameter shown as a slider, so the
+## material inspector offers the same slider as the graph editor (range 0..1 and
+## step 0.01, or 1 for ints, unless set). The range grows to include the default
+## value so the inspector never clamps it. "" when the slider is off or the range
+## is empty.
+static func _slider_hint(node: ShaderGraphNodeInstance, is_int: bool) -> String:
+	if str(node.get_property("use_slider")) == "false":
+		return ""
+	var lo := _float_prop(node, "param_min", 0.0)
+	var hi := _float_prop(node, "param_max", 1.0)
+	var step := _float_prop(node, "param_step", 1.0 if is_int else 0.01)
+	var dv = node.get_property("default_value")
+	if dv != null and str(dv).is_valid_float():
+		lo = minf(lo, float(str(dv)))
+		hi = maxf(hi, float(str(dv)))
+	if hi <= lo or step <= 0.0:
+		return ""
+	if is_int:
+		return ": hint_range(%d, %d, %d)" % [floori(lo), ceili(hi), maxi(int(step), 1)]
+	return ": hint_range(%s, %s, %s)" % [_float_literal(lo), _float_literal(hi), _float_literal(step)]
+
+
+static func _float_prop(node: ShaderGraphNodeInstance, key: String, fallback: float) -> float:
+	var v = node.get_property(key)
+	return float(str(v)) if v != null and str(v).is_valid_float() else fallback
+
+
+static func _float_literal(v: float) -> String:
+	return "%.1f" % v if v == int(v) else str(v)
 
 
 static func _add_identity_helper_if_used(ir: Dictionary) -> void:

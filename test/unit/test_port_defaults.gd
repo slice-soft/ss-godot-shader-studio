@@ -89,3 +89,41 @@ func _single(domain: String, def_id: String, out_port: String, inline: Dictionar
 	var result := compiler.compile_gd(doc)
 	assert_true(result["success"], "%s in %s: %s" % [def_id, domain, str(result["issues"])])
 	return result["shader_code"]
+
+
+# ---- slider parameters → hint_range ----
+
+func _param_code(def_id: String, props: Dictionary) -> String:
+	var doc := ShaderGraphDocument.new()
+	doc.set_shader_domain("canvas_item")
+	doc.add_node("output/canvas_item", Vector2(400, 0))
+	var p := doc.add_node(def_id, Vector2.ZERO)
+	doc.get_node(p).set_property("param_name", "amount")
+	for k in props:
+		doc.get_node(p).set_property(k, props[k])
+	var sn := doc.add_node("trig/sin", Vector2(200, 0))
+	doc.add_edge(p, "value", sn, "x")
+	var result := compiler.compile_gd(doc)
+	assert_true(result["success"], str(result["issues"]))
+	return result["shader_code"]
+
+
+func test_slider_range_reaches_the_material_inspector() -> void:
+	var code := _param_code("parameter/float",
+			{"param_min": "0.5", "param_max": "4.0", "param_step": "0.1", "default_value": "1.0"})
+	assert_contains(code, "uniform float amount: hint_range(0.5, 4.0, 0.1) = 1.0;")
+
+
+func test_slider_defaults_match_the_editor() -> void:
+	assert_contains(_param_code("parameter/float", {}), "uniform float amount: hint_range(0.0, 1.0, 0.01);")
+	assert_contains(_param_code("parameter/int", {"param_max": "8"}), "uniform int amount: hint_range(0, 8, 1);")
+
+
+func test_slider_range_never_clamps_the_default() -> void:
+	var code := _param_code("parameter/float", {"param_max": "1.0", "default_value": "5.0"})
+	assert_contains(code, "hint_range(0.0, 5.0, 0.01) = 5.0;")
+
+
+func test_no_hint_without_slider_or_with_empty_range() -> void:
+	assert_contains(_param_code("parameter/float", {"use_slider": "false"}), "uniform float amount;")
+	assert_contains(_param_code("parameter/float", {"param_min": "0", "param_max": "0"}), "uniform float amount;")

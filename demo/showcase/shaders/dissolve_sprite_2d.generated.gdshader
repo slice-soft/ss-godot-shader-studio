@@ -6,9 +6,9 @@
 shader_type canvas_item;
 
 uniform vec4 edge_color: source_color = vec4(1.0, 0.6, 0.2, 1.0);
-uniform float edge_width = 0.08;
-uniform float noise_scale = 5.0;
-uniform float threshold = 0.0;
+uniform float edge_width: hint_range(0.0, 0.5, 0.001) = 0.08;
+uniform float noise_scale: hint_range(0.0, 20.0, 0.01) = 5.0;
+uniform float threshold: hint_range(0.0, 1.0, 0.001) = 0.0;
 
 vec2 _sgs_grad_hash(vec2 p) {
 	p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));

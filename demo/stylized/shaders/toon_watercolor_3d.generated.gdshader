@@ -5,11 +5,11 @@
 // ============================================================
 shader_type spatial;
 
-uniform float band_softness = 0.12;
-uniform float bands = 2.0;
+uniform float band_softness: hint_range(0.0, 1.0, 0.001) = 0.12;
+uniform float bands: hint_range(0.0, 4.0, 0.01) = 2.0;
 uniform vec4 base_color: source_color = vec4(0.86, 0.47, 0.36, 1.0);
-uniform float grain_scale = 24.0;
-uniform float granulation = 0.35;
+uniform float grain_scale: hint_range(0.0, 48.0, 0.01) = 24.0;
+uniform float granulation: hint_range(0.0, 1.0, 0.001) = 0.35;
 uniform vec4 shadow_tint: source_color = vec4(0.42, 0.45, 0.72, 1.0);
 
 float _sgs_toon_band(float value, float steps, float softness) {

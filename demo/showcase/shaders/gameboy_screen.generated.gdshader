@@ -6,17 +6,17 @@
 shader_type canvas_item;
 
 uniform sampler2D _sgs_screen_sampler : hint_screen_texture, filter_linear_mipmap, repeat_disable;
-uniform float brightness = 1.0;
-uniform float contrast = 1.6;
+uniform float brightness: hint_range(0.0, 2.0, 0.001) = 1.0;
+uniform float contrast: hint_range(0.0, 4.0, 0.01) = 1.6;
 uniform vec4 dark: source_color = vec4(0.2, 0.41, 0.34, 1.0);
 uniform vec4 darkest: source_color = vec4(0.03, 0.09, 0.13, 1.0);
-uniform float dither_spread = 0.25;
-uniform float grid_strength = 0.2;
+uniform float dither_spread: hint_range(0.0, 1.0, 0.001) = 0.25;
+uniform float grid_strength: hint_range(0.0, 1.0, 0.001) = 0.2;
 uniform vec4 light: source_color = vec4(0.53, 0.75, 0.44, 1.0);
 uniform vec4 lightest: source_color = vec4(0.88, 0.97, 0.82, 1.0);
-uniform float pixel_height = 144.0;
-uniform float pixel_width = 160.0;
-uniform float softness_lod = 2.0;
+uniform float pixel_height: hint_range(16.0, 480.0, 0.01) = 144.0;
+uniform float pixel_width: hint_range(16.0, 640.0, 0.01) = 160.0;
+uniform float softness_lod: hint_range(0.0, 6.0, 0.01) = 2.0;
 
 float _sgs_bayer2(vec2 a) {
 	a = floor(a);

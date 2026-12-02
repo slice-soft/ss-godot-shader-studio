@@ -8,8 +8,8 @@ shader_type spatial;
 render_mode cull_front, unshaded, shadows_disabled;
 
 uniform vec4 outline_color: source_color = vec4(0.16, 0.12, 0.14, 1.0);
-uniform float outline_width = 0.004;
-uniform float screen_constant = 1.0;
+uniform float outline_width: hint_range(0.0, 1.0, 0.001) = 0.004;
+uniform float screen_constant: hint_range(0.0, 2.0, 0.01) = 1.0;
 
 void vertex() {
 	float _sgs_hull_d__t0 = max(-(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z, 0.0001);

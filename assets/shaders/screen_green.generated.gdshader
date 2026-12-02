@@ -6,8 +6,8 @@
 shader_type canvas_item;
 
 uniform sampler2D _sgs_screen_tex : hint_screen_texture, repeat_disable, filter_linear;
-uniform float green_hue = 0.33;
-uniform float saturation = 1.0;
+uniform float green_hue: hint_range(0.0, 1.0, 0.01) = 0.33;
+uniform float saturation: hint_range(0.0, 1.0, 0.01) = 1.0;
 
 void fragment() {
 	float _t0 = saturation;

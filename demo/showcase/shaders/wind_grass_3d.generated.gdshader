@@ -7,15 +7,15 @@ shader_type spatial;
 
 render_mode cull_disabled;
 
-uniform float blade_height = 0.6;
+uniform float blade_height: hint_range(0.05, 3.0, 0.01) = 0.6;
 uniform vec3 player_position = vec3(0.0, -1000.0, 0.0);
-uniform float push_radius = 1.2;
-uniform float push_strength = 0.7;
+uniform float push_radius: hint_range(0.0, 5.0, 0.01) = 1.2;
+uniform float push_strength: hint_range(0.0, 2.0, 0.001) = 0.7;
 uniform vec4 root_color: source_color = vec4(0.27, 0.47, 0.2, 1.0);
 uniform vec4 tip_color: source_color = vec4(0.6, 0.8, 0.38, 1.0);
-uniform float wind_scale = 0.35;
-uniform float wind_speed = 1.8;
-uniform float wind_strength = 0.18;
+uniform float wind_scale: hint_range(0.0, 2.0, 0.001) = 0.35;
+uniform float wind_speed: hint_range(0.0, 6.0, 0.01) = 1.8;
+uniform float wind_strength: hint_range(0.0, 1.0, 0.001) = 0.18;
 
 void vertex() {
 	vec3 _t0 = VERTEX;

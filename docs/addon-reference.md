@@ -486,6 +486,7 @@ Cada definicion comparte estas reglas base:
   - `parameter/texture2d` -> sin default editor visible
 - Nombre (`param_name`): el editor siembra uno unico (`float_param`, `float_param_2`...). La validacion rechaza (`E060`) nombres que no sean identificadores o que choquen con palabras clave, funciones de GLSL, built-ins de Godot o nombres internos (`_t3`, `_sgs*`), y (`E061`) el mismo nombre con dos tipos distintos. Varios nodos con el mismo nombre y tipo comparten un uniform.
 - Un parametro puede llamarse como un identificador interno de un helper (`tex`, `uv`, `color`...): el compilador renombra el del helper.
+- Float e Int con slider (el default) emiten `hint_range(min, max, step)` con el mismo rango del editor (0..1 y paso 0.01, o 1 en int, si no se definio), ampliado para incluir el valor por defecto; con el slider apagado o un rango vacio no hay hint.
 
 #### `utility/custom_function`
 

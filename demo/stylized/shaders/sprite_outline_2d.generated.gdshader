@@ -6,7 +6,7 @@
 shader_type canvas_item;
 
 uniform vec4 outline_color: source_color = vec4(0.14, 0.1, 0.12, 1.0);
-uniform float outline_width = 3.0;
+uniform float outline_width: hint_range(0.0, 6.0, 0.01) = 3.0;
 
 float _sgs_sprite_outline(sampler2D tex, vec2 uv, float width) {
 	vec2 px = width / vec2(textureSize(tex, 0));
