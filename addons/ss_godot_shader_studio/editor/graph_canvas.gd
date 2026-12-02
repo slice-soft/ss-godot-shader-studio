@@ -41,6 +41,13 @@ const PORT_DEFAULTS: Dictionary = {
 }
 
 var _document: ShaderGraphDocument = null
+
+# Inline node previews (see ShaderGraphCompiler.compile_node_previews).
+var _previews_enabled: bool = true
+var _preview_codes: Dictionary = {}     # node_id -> shader code
+var _preview_domain: String = ""
+var _preview_textures: Dictionary = {}  # uniform name -> texture path
+var _preview_hidden: Dictionary = {}    # node_id -> true when the user hid it
 var _undo_redo: EditorUndoRedoManager = null
 
 # Clipboard for copy/paste. Each entry: {def_id, title, props, rel_pos}.
@@ -166,6 +173,8 @@ func sync_positions_to_document() -> void:
 
 
 func _clear_canvas() -> void:
+	_preview_codes = {}
+	_preview_hidden = {}
 	for child in get_children():
 		if child is GraphFrame or child is GraphNode:
 			remove_child(child)
@@ -179,6 +188,14 @@ func _create_node_widget(node_inst: ShaderGraphNodeInstance) -> void:
 	widget.position_offset = node_inst.get_position()
 	add_child(widget)
 	widget.setup(node_inst, _get_port_info_for_node(node_inst))
+	var node_id := node_inst.get_id()
+	widget.preview_toggled.connect(func(shown: bool) -> void:
+		if shown:
+			_preview_hidden.erase(node_id)
+		else:
+			_preview_hidden[node_id] = true
+	)
+	_apply_preview(widget)
 	# For parameter nodes, forward inline property edits as canvas-level signal.
 	if node_inst.get_definition_id().begins_with("parameter/"):
 		widget.connect("node_property_changed", func(key: String, value: Variant) -> void:
@@ -199,6 +216,36 @@ func refresh_node_widget(node_inst: ShaderGraphNodeInstance) -> void:
 	# to date and we don't clobber the position the user placed the widget at.
 	node_inst.set_position(widget.position_offset)
 	widget.setup(node_inst, _get_port_info_for_node(node_inst))
+	_apply_preview(widget)
+
+
+## Gives every node widget its preview shader. Nodes missing from `codes` lose theirs.
+func apply_node_previews(codes: Dictionary, domain: String, textures: Dictionary = {}) -> void:
+	_preview_codes = codes
+	_preview_domain = domain
+	_preview_textures = textures
+	for child in get_children():
+		if child is GraphNode:
+			_apply_preview(child)
+
+
+func set_previews_enabled(enabled: bool) -> void:
+	_previews_enabled = enabled
+	for child in get_children():
+		if child is GraphNode:
+			_apply_preview(child)
+
+
+func are_previews_enabled() -> bool:
+	return _previews_enabled
+
+
+func _apply_preview(widget: Node) -> void:
+	if not widget.has_method("set_preview"):
+		return
+	var node_id := String(widget.name)
+	var code := String(_preview_codes.get(node_id, "")) if _previews_enabled else ""
+	widget.set_preview(code, _preview_domain, _preview_textures, not _preview_hidden.has(node_id))
 
 
 func refresh_dynamic_ports() -> Dictionary:

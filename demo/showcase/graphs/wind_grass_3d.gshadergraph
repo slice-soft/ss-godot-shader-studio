@@ -199,7 +199,7 @@
 			"title": "Saturate",
 			"position": {
 				"x": 740.0,
-				"y": 194.0
+				"y": 282.0
 			},
 			"properties": {
 
@@ -227,7 +227,7 @@
 			"title": "World Position",
 			"position": {
 				"x": 440.0,
-				"y": 258.0
+				"y": 346.0
 			},
 			"properties": {
 
@@ -241,7 +241,7 @@
 			"title": "World XYZ",
 			"position": {
 				"x": 740.0,
-				"y": 316.0
+				"y": 492.0
 			},
 			"properties": {
 
@@ -255,7 +255,7 @@
 			"title": "Time",
 			"position": {
 				"x": 440.0,
-				"y": 380.0
+				"y": 556.0
 			},
 			"properties": {
 
@@ -269,7 +269,7 @@
 			"title": "Time × Speed",
 			"position": {
 				"x": 740.0,
-				"y": 502.0
+				"y": 766.0
 			},
 			"properties": {
 
@@ -283,7 +283,7 @@
 			"title": "X + Z",
 			"position": {
 				"x": 1040.0,
-				"y": 194.0
+				"y": 282.0
 			},
 			"properties": {
 
@@ -297,7 +297,7 @@
 			"title": "× Gust Size",
 			"position": {
 				"x": 1040.0,
-				"y": 348.0
+				"y": 524.0
 			},
 			"properties": {
 
@@ -325,7 +325,7 @@
 			"title": "Sin",
 			"position": {
 				"x": 1340.0,
-				"y": 194.0
+				"y": 282.0
 			},
 			"properties": {
 
@@ -353,7 +353,7 @@
 			"title": "Sway Z",
 			"position": {
 				"x": 1640.0,
-				"y": 194.0
+				"y": 282.0
 			},
 			"properties": {
 				"b": "0.5"
@@ -381,7 +381,7 @@
 			"title": "Blade - Player",
 			"position": {
 				"x": 1040.0,
-				"y": 502.0
+				"y": 766.0
 			},
 			"properties": {
 
@@ -395,7 +395,7 @@
 			"title": "Split Vec3",
 			"position": {
 				"x": 1040.0,
-				"y": 656.0
+				"y": 1008.0
 			},
 			"properties": {
 
@@ -409,7 +409,7 @@
 			"title": "Flatten (XZ)",
 			"position": {
 				"x": 1340.0,
-				"y": 316.0
+				"y": 492.0
 			},
 			"properties": {
 
@@ -423,7 +423,7 @@
 			"title": "Length",
 			"position": {
 				"x": 1640.0,
-				"y": 348.0
+				"y": 524.0
 			},
 			"properties": {
 
@@ -437,7 +437,7 @@
 			"title": "Distance Falloff",
 			"position": {
 				"x": 1640.0,
-				"y": 470.0
+				"y": 734.0
 			},
 			"properties": {
 				"edge0": "0.0"
@@ -451,7 +451,7 @@
 			"title": "Near Player",
 			"position": {
 				"x": 1940.0,
-				"y": 226.0
+				"y": 314.0
 			},
 			"properties": {
 
@@ -465,7 +465,7 @@
 			"title": "× Push Strength",
 			"position": {
 				"x": 1940.0,
-				"y": 348.0
+				"y": 524.0
 			},
 			"properties": {
 
@@ -479,7 +479,7 @@
 			"title": "Normalize",
 			"position": {
 				"x": 1940.0,
-				"y": 502.0
+				"y": 766.0
 			},
 			"properties": {
 
@@ -507,7 +507,7 @@
 			"title": "Wind + Push",
 			"position": {
 				"x": 2240.0,
-				"y": 194.0
+				"y": 282.0
 			},
 			"properties": {
 
@@ -549,7 +549,7 @@
 			"title": "UV",
 			"position": {
 				"x": 1940.0,
-				"y": 624.0
+				"y": 976.0
 			},
 			"properties": {
 
@@ -563,7 +563,7 @@
 			"title": "Split Vec2",
 			"position": {
 				"x": 2240.0,
-				"y": 348.0
+				"y": 524.0
 			},
 			"properties": {
 
@@ -577,7 +577,7 @@
 			"title": "Tip Factor",
 			"position": {
 				"x": 2240.0,
-				"y": 502.0
+				"y": 766.0
 			},
 			"properties": {
 
@@ -591,7 +591,7 @@
 			"title": "Root → Tip",
 			"position": {
 				"x": 2540.0,
-				"y": 194.0
+				"y": 282.0
 			},
 			"properties": {
 
@@ -605,7 +605,7 @@
 			"title": "Color to Vec3",
 			"position": {
 				"x": 2540.0,
-				"y": 380.0
+				"y": 556.0
 			},
 			"properties": {
 

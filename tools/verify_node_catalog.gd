@@ -127,6 +127,13 @@ func _verify_project_graphs(sgs_fail: Array) -> int:
 		var domain := doc.get_shader_domain()
 		printerr("@@CASE %s %s graph" % [path, domain])
 		await _submit(domain if _materials.has(domain) else "spatial", result["shader_code"])
+		# The editor's per-node previews: one shader per node, same parser.
+		var previews := ShaderGraphCompiler.new().compile_node_previews(doc)
+		var preview_domain := "spatial" if domain == "spatial" else "canvas_item"
+		for node_id in previews:
+			printerr("@@CASE %s#%s %s preview" % [path, node_id, preview_domain])
+			await _submit(preview_domain, previews[node_id])
+			count += 1
 	return count
 
 

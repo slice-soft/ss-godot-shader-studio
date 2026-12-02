@@ -229,7 +229,7 @@
 			"title": "World XZ",
 			"position": {
 				"x": 740.0,
-				"y": 226.0
+				"y": 314.0
 			},
 			"properties": {
 
@@ -257,7 +257,7 @@
 			"title": "Noise - 0.5",
 			"position": {
 				"x": 1040.0,
-				"y": 290.0
+				"y": 378.0
 			},
 			"properties": {
 				"b": "0.5"
@@ -271,7 +271,7 @@
 			"title": "× Border Noise",
 			"position": {
 				"x": 1040.0,
-				"y": 444.0
+				"y": 620.0
 			},
 			"properties": {
 
@@ -299,7 +299,7 @@
 			"title": "Sand Top - Blend",
 			"position": {
 				"x": 1340.0,
-				"y": 194.0
+				"y": 282.0
 			},
 			"properties": {
 
@@ -313,7 +313,7 @@
 			"title": "Sand Top + Blend",
 			"position": {
 				"x": 1340.0,
-				"y": 348.0
+				"y": 524.0
 			},
 			"properties": {
 
@@ -341,7 +341,7 @@
 			"title": "Rock - Blend",
 			"position": {
 				"x": 1340.0,
-				"y": 502.0
+				"y": 766.0
 			},
 			"properties": {
 
@@ -355,7 +355,7 @@
 			"title": "Rock + Blend",
 			"position": {
 				"x": 1340.0,
-				"y": 656.0
+				"y": 1008.0
 			},
 			"properties": {
 
@@ -369,7 +369,7 @@
 			"title": "Rock Mask",
 			"position": {
 				"x": 1640.0,
-				"y": 226.0
+				"y": 314.0
 			},
 			"properties": {
 
@@ -383,7 +383,7 @@
 			"title": "Water + Wet Band",
 			"position": {
 				"x": 1340.0,
-				"y": 810.0
+				"y": 1250.0
 			},
 			"properties": {
 
@@ -397,7 +397,7 @@
 			"title": "Dry Mask",
 			"position": {
 				"x": 1640.0,
-				"y": 412.0
+				"y": 588.0
 			},
 			"properties": {
 
@@ -425,7 +425,7 @@
 			"title": "→ Rock",
 			"position": {
 				"x": 1940.0,
-				"y": 226.0
+				"y": 314.0
 			},
 			"properties": {
 
@@ -439,7 +439,7 @@
 			"title": "Wet → Dry",
 			"position": {
 				"x": 1940.0,
-				"y": 412.0
+				"y": 588.0
 			},
 			"properties": {
 
@@ -453,7 +453,7 @@
 			"title": "Ground Grain",
 			"position": {
 				"x": 1640.0,
-				"y": 598.0
+				"y": 862.0
 			},
 			"properties": {
 				"scale": "2.5"
@@ -467,7 +467,7 @@
 			"title": "Grain Variation",
 			"position": {
 				"x": 1940.0,
-				"y": 598.0
+				"y": 862.0
 			},
 			"properties": {
 				"scale": "0.3",
@@ -496,7 +496,7 @@
 			"title": "Color to Vec3",
 			"position": {
 				"x": 2240.0,
-				"y": 194.0
+				"y": 282.0
 			},
 			"properties": {
 
@@ -510,7 +510,7 @@
 			"title": "Wet = Glossy",
 			"position": {
 				"x": 2240.0,
-				"y": 316.0
+				"y": 492.0
 			},
 			"properties": {
 				"a": "0.35",

@@ -98,7 +98,7 @@
 			"title": "UV",
 			"position": {
 				"x": 440.0,
-				"y": 322.0
+				"y": 410.0
 			},
 			"properties": {
 
@@ -126,7 +126,7 @@
 			"title": "Threshold → Noise Range",
 			"position": {
 				"x": 740.0,
-				"y": 290.0
+				"y": 378.0
 			},
 			"properties": {
 				"out_min": "0.15",
@@ -169,7 +169,7 @@
 			"title": "Edge Band",
 			"position": {
 				"x": 1340.0,
-				"y": 194.0
+				"y": 282.0
 			},
 			"properties": {
 				"edge0": "0.0"
@@ -225,7 +225,7 @@
 			"title": "Alpha",
 			"position": {
 				"x": 1940.0,
-				"y": 226.0
+				"y": 314.0
 			},
 			"properties": {
 

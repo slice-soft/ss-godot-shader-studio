@@ -50,6 +50,7 @@ const _DOMAIN_OUTPUT := {
 }
 
 var _render_mode_menu: MenuButton
+var _previews_toggle: CheckButton
 var _render_mode_ids: Array = []  # popup item id -> render mode name
 var _open_dialog: EditorFileDialog
 var _save_dialog: EditorFileDialog
@@ -105,6 +106,13 @@ func _ready() -> void:
 	_btn_compile.pressed.connect(_on_compile)
 	_domain_option.item_selected.connect(_on_domain_selected)
 	_build_render_mode_menu()
+	_previews_toggle = CheckButton.new()
+	_previews_toggle.text = "Previews"
+	_previews_toggle.tooltip_text = "Show a live preview inside each node"
+	_previews_toggle.button_pressed = true
+	_previews_toggle.focus_mode = Control.FOCUS_NONE
+	_previews_toggle.toggled.connect(_on_previews_toggled)
+	_btn_compile.get_parent().add_child(_previews_toggle)
 	_graph_canvas.node_selected_in_canvas.connect(_on_node_selected)
 	_graph_canvas.frame_selected_in_canvas.connect(_on_frame_selected)
 	_graph_canvas.graph_changed.connect(_on_graph_changed)
@@ -480,14 +488,30 @@ func _compile_document(show_output: bool, write_generated: bool) -> Dictionary:
 
 	if result.get("success", false):
 		var shader_code := result.get("shader_code", "")
+		var textures := _collect_texture_uniforms()
 		_shader_preview.apply_shader(shader_code)
-		_shader_preview.apply_texture_uniforms(_collect_texture_uniforms())
+		_shader_preview.apply_texture_uniforms(textures)
+		_refresh_node_previews(textures)
 		if write_generated and not _current_path.is_empty():
 			_write_generated_shader_or_prompt(_current_path, shader_code)
 	else:
 		_shader_preview.apply_shader("")
 
 	return result
+
+
+## Per-node previews come from the same graph; skipped when the toggle is off.
+func _refresh_node_previews(textures: Dictionary) -> void:
+	if not _graph_canvas.are_previews_enabled():
+		return
+	var codes := ShaderGraphCompiler.new().compile_node_previews(_document)
+	_graph_canvas.apply_node_previews(codes, _document.get_shader_domain(), textures)
+
+
+func _on_previews_toggled(enabled: bool) -> void:
+	_graph_canvas.set_previews_enabled(enabled)
+	if enabled and _document != null:
+		_refresh_node_previews(_collect_texture_uniforms())
 
 
 func _collect_texture_uniforms() -> Dictionary:

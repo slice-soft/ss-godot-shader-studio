@@ -130,7 +130,7 @@
 			"title": "UV",
 			"position": {
 				"x": 440.0,
-				"y": 162.0
+				"y": 250.0
 			},
 			"properties": {
 
@@ -144,7 +144,7 @@
 			"title": "Rect UV",
 			"position": {
 				"x": 740.0,
-				"y": 194.0
+				"y": 282.0
 			},
 			"properties": {
 
@@ -172,7 +172,7 @@
 			"title": "ddy Rect",
 			"position": {
 				"x": 1040.0,
-				"y": 162.0
+				"y": 250.0
 			},
 			"properties": {
 
@@ -200,7 +200,7 @@
 			"title": "Depth Below Edge",
 			"position": {
 				"x": 1340.0,
-				"y": 194.0
+				"y": 282.0
 			},
 			"properties": {
 
@@ -242,7 +242,7 @@
 			"title": "Time",
 			"position": {
 				"x": 440.0,
-				"y": 284.0
+				"y": 460.0
 			},
 			"properties": {
 
@@ -256,7 +256,7 @@
 			"title": "Time × Speed",
 			"position": {
 				"x": 1040.0,
-				"y": 284.0
+				"y": 460.0
 			},
 			"properties": {
 
@@ -270,7 +270,7 @@
 			"title": "Y × Freq",
 			"position": {
 				"x": 1040.0,
-				"y": 438.0
+				"y": 702.0
 			},
 			"properties": {
 
@@ -284,7 +284,7 @@
 			"title": "Add",
 			"position": {
 				"x": 1340.0,
-				"y": 348.0
+				"y": 524.0
 			},
 			"properties": {
 
@@ -298,7 +298,7 @@
 			"title": "Sin",
 			"position": {
 				"x": 1640.0,
-				"y": 194.0
+				"y": 282.0
 			},
 			"properties": {
 
@@ -312,7 +312,7 @@
 			"title": "Ripple",
 			"position": {
 				"x": 1640.0,
-				"y": 316.0
+				"y": 492.0
 			},
 			"properties": {
 
@@ -326,7 +326,7 @@
 			"title": "Rippled X",
 			"position": {
 				"x": 1940.0,
-				"y": 194.0
+				"y": 282.0
 			},
 			"properties": {
 
@@ -354,7 +354,7 @@
 			"title": "Screen Sampler",
 			"position": {
 				"x": 1940.0,
-				"y": 348.0
+				"y": 524.0
 			},
 			"properties": {
 
@@ -382,7 +382,7 @@
 			"title": "Tint Deepens",
 			"position": {
 				"x": 2240.0,
-				"y": 194.0
+				"y": 282.0
 			},
 			"properties": {
 				"b": "1.0"
@@ -396,7 +396,7 @@
 			"title": "Keep Some Reflection",
 			"position": {
 				"x": 2540.0,
-				"y": 322.0
+				"y": 410.0
 			},
 			"properties": {
 				"b": "0.85"
@@ -438,7 +438,7 @@
 			"title": "Vec3 + W",
 			"position": {
 				"x": 3140.0,
-				"y": 162.0
+				"y": 250.0
 			},
 			"properties": {
 

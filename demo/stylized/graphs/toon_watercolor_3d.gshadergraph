@@ -159,7 +159,7 @@
 			"title": "× Granulation",
 			"position": {
 				"x": 1040.0,
-				"y": 194.0
+				"y": 282.0
 			},
 			"properties": {
 
@@ -173,7 +173,7 @@
 			"title": "Density",
 			"position": {
 				"x": 1040.0,
-				"y": 348.0
+				"y": 524.0
 			},
 			"properties": {
 				"a": "1.0"
@@ -215,7 +215,7 @@
 			"title": "Light Normal",
 			"position": {
 				"x": 440.0,
-				"y": 162.0
+				"y": 250.0
 			},
 			"properties": {
 
@@ -229,7 +229,7 @@
 			"title": "Light Direction",
 			"position": {
 				"x": 440.0,
-				"y": 284.0
+				"y": 460.0
 			},
 			"properties": {
 
@@ -243,7 +243,7 @@
 			"title": "Light Attenuation",
 			"position": {
 				"x": 440.0,
-				"y": 406.0
+				"y": 670.0
 			},
 			"properties": {
 
@@ -257,7 +257,7 @@
 			"title": "Half Lambert",
 			"position": {
 				"x": 740.0,
-				"y": 194.0
+				"y": 282.0
 			},
 			"properties": {
 
@@ -271,7 +271,7 @@
 			"title": "× Attenuation",
 			"position": {
 				"x": 740.0,
-				"y": 348.0
+				"y": 524.0
 			},
 			"properties": {
 
@@ -285,7 +285,7 @@
 			"title": "Toon Band",
 			"position": {
 				"x": 1040.0,
-				"y": 502.0
+				"y": 766.0
 			},
 			"properties": {
 
@@ -299,7 +299,7 @@
 			"title": "Shadow → Light",
 			"position": {
 				"x": 1340.0,
-				"y": 194.0
+				"y": 282.0
 			},
 			"properties": {
 				"b": "vec3(1.0)"
@@ -313,7 +313,7 @@
 			"title": "Light Color",
 			"position": {
 				"x": 1340.0,
-				"y": 380.0
+				"y": 556.0
 			},
 			"properties": {
 
@@ -327,7 +327,7 @@
 			"title": "Surface (Light)",
 			"position": {
 				"x": 1340.0,
-				"y": 502.0
+				"y": 766.0
 			},
 			"properties": {
 
@@ -341,7 +341,7 @@
 			"title": "Vec3 Multiply",
 			"position": {
 				"x": 1640.0,
-				"y": 354.0
+				"y": 386.0
 			},
 			"properties": {
 
@@ -355,7 +355,7 @@
 			"title": "Vec3 Multiply",
 			"position": {
 				"x": 1640.0,
-				"y": 508.0
+				"y": 628.0
 			},
 			"properties": {
 

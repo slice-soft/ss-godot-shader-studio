@@ -83,6 +83,7 @@ func _collect_suites() -> Dictionary:
 		"res://test/unit/test_example_graphs.gd",
 		"res://test/unit/test_stylized_examples.gd",
 		"res://test/unit/test_showcase.gd",
+		"res://test/unit/test_node_previews.gd",
 		"res://test/unit/test_subgraph_contracts.gd",
 		"res://test/unit/test_graph_wiring.gd",
 		"res://test/unit/test_port_defaults.gd",
