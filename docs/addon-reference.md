@@ -34,11 +34,11 @@ Cuando este documento contradice docs previas del repositorio, debe prevalecer e
   - soportar nodos utilitarios como `custom_function`, `reroute` y `subgraph`
 - Limitaciones principales:
   - no hay backend C++ ni toolchain nativo requerido
-  - `domain_support`, `properties_schema`, `stage_config`, `parameters`, `subgraph_refs`, `preview_enabled` y `varyings` existen parcial o totalmente sin integracion completa
-  - no hay validacion de cruces vertex -> fragment con varyings reales
-  - no hay filtrado de nodos por dominio en la UI
-  - no hay tests de import plugins o del ciclo completo de `EditorPlugin`, y faltan ejemplos `.gssubgraph` en el repo
-  - varias docs previas estan adelantadas o desalineadas respecto al codigo actual
+  - `parameters`, `subgraph_refs` y `preview_enabled` del formato siguen sin uso; `stage_config` solo filtra la busqueda de nodos
+  - no se exige un unico nodo output por grafo
+  - el preview grande no tiene UI para los modos R/G/B/Alpha/UV, ni preview para `sky`/`fog`
+  - `utility/custom_function` solo devuelve `float`
+  - no hay tests de import plugins o del ciclo completo de `EditorPlugin`
 - Estado general del addon: funcional para el nucleo y utilizable para prototipos/controlados; todavia con deuda visible en UX, coherencia documental y seguridad de contratos publicos. Inferido.
 - Nivel de madurez aparente: beta temprana a beta media. El nucleo compila y tiene tests, pero la integracion editor/dominios aun no parece cerrada para produccion exigente sin validacion propia. Inferido.
 - Contexto de uso ideal:
@@ -307,10 +307,8 @@ Ver [Stylized / NPR nodes](stylized/npr-nodes.md).
 
 ### Problemas u areas confusas
 
-- `stdlib_registration.gd` concentra demasiada superficie en un solo archivo. Confirmado.
-- `plugin.cfg`, `CHANGELOG`, manifest de release y `ShaderGraphCompiler.COMPILER_VERSION` no comparten la misma version. Confirmado.
-- La documentacion en `docs/` no siempre refleja la implementacion real. Confirmado.
-- El zip local en `dist/` esta versionado como `v0.0.0-local`, distinto del manifiesto `0.6.0`. Confirmado.
+- La version vive en `plugin.cfg` y en el manifest de release-please, que la mantiene sincronizada. Los shaders generados no llevan version en su encabezado, para que un release no reescriba los `.generated.gdshader` commiteados. Confirmado.
+- La documentacion en `docs/` puede quedar atras del codigo; la tabla de limitaciones (seccion 15) es la referencia de lo que falta. Confirmado.
 
 ## 5. Instalacion y activacion
 
@@ -1255,24 +1253,17 @@ Debilidad confirmada:
 
 | Limitacion | Evidencia | Impacto | Estado |
 | --- | --- | --- | --- |
-| `plugin.cfg` aun habla de backend C++ nativo | descripcion actual del plugin | confunde instalacion y alcance tecnico | Confirmado |
-| Versiones desalineadas (`plugin.cfg` 0.1.0, compiler 0.3.0-gdscript, manifest 0.6.0) | archivos de configuracion y codigo | dificulta soporte y trazabilidad | Confirmado |
-| `domain_support` no se usa en validacion ni UI | solo existe en definicion | se pueden construir grafos semanticamente invalidos | Confirmado |
-| No hay varyings reales | `IRBuilder` crea `varyings=[]` pero nunca los llena; compiler no los emite | conexiones vertex -> fragment pueden generar shaders invalidos | Confirmado |
-| `stage_config` se serializa pero no gobierna emision | solo aparece en document/serializer | falsa sensacion de control de pipeline | Confirmado |
-| `properties_schema` existe pero no genera UI ni validacion | solo definido en clase/docs | extension de nodos incompleta | Confirmado |
-| `parameters` y `subgraph_refs` del documento estan inertes | serializer/document, sin integracion editor | formato adelantado a implementacion | Confirmado |
-| `preview_enabled` existe pero no hace nada observable | campo en nodo/serializer, sin consumo | feature incompleta | Confirmado |
-| No hay DCE/optimizacion | docs previas lo mencionan como futuro; codigo no lo hace | nodos muertos compilan igual | Confirmado |
-| No se genera `uuid`, timestamps ni `compiler_version` en el JSON | serializer y ejemplos | metadata de trazabilidad incompleta | Confirmado |
-| No hay sanitizacion de nombres/cuerpos GLSL | sustitucion por strings | riesgo de shader invalido o injection accidental | Confirmado |
-| No se fuerza unicidad de output node | validador solo exige presencia | comportamiento ambiguo con multiples outputs | Confirmado |
-| `sky` y `fog` no tienen preview | `shader_preview.gd` los desactiva | menor ergonomia | Confirmado |
+| `stage_config` solo filtra la busqueda de nodos | `graph_canvas.gd` lo usa para el filtro de stage; el emisor genera `light()` y varyings segun el grafo | sin impacto en la compilacion | Confirmado |
+| `parameters`, `subgraph_refs` y `preview_enabled` del documento estan inertes | se serializan pero nada los usa (el preview por nodo guarda su estado en el canvas) | formato adelantado a implementacion | Confirmado |
+| No hay DCE/optimizacion | los nodos sin uso se emiten igual | codigo generado mas largo; el compilador GPU los elimina | Confirmado |
+| `custom_function` solo devuelve `float` | `IRBuilder` envuelve el body como `float {result} = ...;` | expresiones vectoriales necesitan varios nodos | Confirmado |
+| No se fuerza unicidad de output node | el validador solo exige presencia | comportamiento ambiguo con multiples outputs | Confirmado |
+| `sky` y `fog` no tienen preview grande | `shader_preview.gd` los desactiva | menor ergonomia | Confirmado |
 | Modos `R/G/B/Alpha/UV` no tienen UI | `set_preview_mode()` nunca se llama | feature escondida/inaccesible | Confirmado |
-| No hay ejemplos `.gssubgraph` | busqueda de archivos vacia | curva de adopcion mayor | Confirmado |
 | No hay tests de import plugins ni del ciclo completo de `EditorPlugin` | suite actual | regresiones de integracion aun posibles fuera de panel/canvas/preview | Confirmado |
-| `README.md` refiere `LICENSE`, pero no existe en este checkout | archivo faltante | problema de distribucion/legalidad documental | Confirmado |
 | Preview de `particles` podria no ser representativo | el codigo lo trata como material 2D sobre `ColorRect` | requiere validacion manual | Pendiente de validacion |
+
+Resueltas y retiradas de esta tabla: varyings reales entre stages, validacion de `domain_support` (`E013`) y filtrado por dominio en la busqueda, defaults de `properties_schema`, preview dentro de cada nodo, nombres de parametros validados (`E060`/`E061`), ejemplos `.gssubgraph` (`shader_assets/subgraphs/`), descripcion de `plugin.cfg`, versiones alineadas y archivo `LICENSE`.
 
 ## 16. Buenas practicas recomendadas
 

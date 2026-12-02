@@ -145,7 +145,7 @@ Every `.generated.gdshader` produced by the compiler starts with:
 // ============================================================
 // GENERATED FILE — DO NOT EDIT MANUALLY
 // Source: res://shaders/my_shader.gshadergraph
-// Compiled by: Godot Shader Studio 0.1.0
+// Compiled by: Godot Shader Studio
 // ============================================================
 shader_type spatial;
 ```
