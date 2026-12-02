@@ -71,6 +71,15 @@ Resolves port types and validates connections:
 
 ## Pass 3 — Stage validation
 
+Stages are decided by `StageResolver` (`core/ir/stage_resolver.gd`), shared by validation and the IR builder:
+
+1. An explicit `stage_scope` (`vertex` / `fragment` / `light`) always wins.
+2. A definition that supports exactly one stage is pinned to it.
+3. A stage-agnostic node follows its consumers: if all of them run in `vertex`, it runs in `vertex`; if they are mixed, it runs in the earliest stage any of them needs and the value reaches later stages through a varying. With no consumers it stays in `fragment`.
+4. A node never runs earlier than the data it reads; such conflicts are left for validation to report (`E014`).
+
+So a chain such as `Time → Sin → Append → Vertex Offset` lands in `vertex()` without touching `stage_scope`.
+
 Validates stage scoping rules:
 
 - A `vertex`-only node cannot receive connections from `fragment`-only nodes

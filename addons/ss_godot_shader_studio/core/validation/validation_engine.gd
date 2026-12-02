@@ -84,16 +84,6 @@ func _domain_flag(domain: String) -> int:
 			return 0
 
 
-func _resolved_stage(node: ShaderGraphNodeInstance, def: ShaderNodeDefinition) -> String:
-	if node.stage_scope == "vertex":
-		return "vertex"
-	if node.stage_scope == "fragment":
-		return "fragment"
-	if def.stage_support == SGSTypes.STAGE_VERTEX:
-		return "vertex"
-	return "fragment"
-
-
 func _supports_stage_varyings(domain: String) -> bool:
 	return domain == "spatial" or domain == "canvas_item" or domain == "fullscreen"
 
@@ -249,7 +239,7 @@ func _pass_typing(doc: ShaderGraphDocument, registry: NodeRegistry, issues: Arra
 func _pass_stage(doc: ShaderGraphDocument, registry: NodeRegistry, issues: Array) -> void:
 	var domain := doc.get_shader_domain()
 	var domain_flag := _domain_flag(domain)
-	var stage_by_node: Dictionary = {}
+	var stage_by_node: Dictionary = StageResolver.resolve(doc, registry)
 
 	for n in doc.get_all_nodes():
 		var node := n as ShaderGraphNodeInstance
@@ -265,7 +255,6 @@ func _pass_stage(doc: ShaderGraphDocument, registry: NodeRegistry, issues: Array
 		elif node.stage_scope == "fragment" and not def.supports_stage(SGSTypes.STAGE_FRAGMENT):
 			issues.append(_issue(2, node.id, "",
 				"Node '%s' does not support fragment stage" % node.definition_id, "E012"))
-		stage_by_node[node.id] = _resolved_stage(node, def)
 
 	for entry in doc.get_all_edges():
 		var edge := entry as ShaderGraphEdge
@@ -279,8 +268,8 @@ func _pass_stage(doc: ShaderGraphDocument, registry: NodeRegistry, issues: Array
 		var to_def := registry.get_definition(to_node.definition_id)
 		if from_def == null or to_def == null:
 			continue
-		var from_stage := stage_by_node.get(from_node.id, _resolved_stage(from_node, from_def))
-		var to_stage := stage_by_node.get(to_node.id, _resolved_stage(to_node, to_def))
+		var from_stage: String = stage_by_node.get(from_node.id, StageResolver.FRAGMENT)
+		var to_stage: String = stage_by_node.get(to_node.id, StageResolver.FRAGMENT)
 		if from_stage == to_stage:
 			continue
 		if from_stage == "fragment" and to_stage == "vertex":
