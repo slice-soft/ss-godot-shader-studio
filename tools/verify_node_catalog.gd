@@ -51,6 +51,8 @@ const _STAGE_FLAGS := {
 	"light": SGSTypes.STAGE_LIGHT,
 }
 
+const _PREVIEW := preload("res://addons/ss_godot_shader_studio/preview/shader_preview.gd")
+
 var _registry: NodeRegistry
 var _holders: Dictionary = {}
 var _materials: Dictionary = {}
@@ -127,6 +129,14 @@ func _verify_project_graphs(sgs_fail: Array) -> int:
 		var domain := doc.get_shader_domain()
 		printerr("@@CASE %s %s graph" % [path, domain])
 		await _submit(domain if _materials.has(domain) else "spatial", result["shader_code"])
+		# The main preview's R/G/B/Alpha/UV views rewrite the shader: check them too.
+		for mode in range(1, _PREVIEW.MODE_LABELS.size()):
+			var wrapped: String = _PREVIEW.wrap_with_mode(result["shader_code"], mode)
+			if wrapped == result["shader_code"]:
+				continue
+			count += 1
+			printerr("@@CASE %s %s preview-mode %s" % [path, domain, _PREVIEW.MODE_LABELS[mode]])
+			await _submit(domain if _materials.has(domain) else "spatial", wrapped)
 		# The editor's per-node previews: one shader per node, same parser.
 		var previews := ShaderGraphCompiler.new().compile_node_previews(doc)
 		var preview_domain := "spatial" if domain == "spatial" else "canvas_item"

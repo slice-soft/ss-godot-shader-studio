@@ -35,7 +35,7 @@ Cuando este documento contradice docs previas del repositorio, debe prevalecer e
 - Limitaciones principales:
   - no hay backend C++ ni toolchain nativo requerido
   - `parameters`, `subgraph_refs` y `preview_enabled` del formato siguen sin uso; `stage_config` solo filtra la busqueda de nodos
-  - el preview grande no tiene UI para los modos R/G/B/Alpha/UV, ni preview para `sky`/`fog`
+  - el preview grande no tiene preview para `sky`/`fog`
   - `utility/custom_function` solo devuelve `float`
   - no hay tests de import plugins o del ciclo completo de `EditorPlugin`
 - Estado general del addon: funcional para el nucleo y utilizable para prototipos/controlados; todavia con deuda visible en UX, coherencia documental y seguridad de contratos publicos. Inferido.
@@ -928,7 +928,7 @@ Modos de preview internos:
 - `ALPHA`
 - `UV`
 
-Limitacion confirmada: no existe UI conectada a `set_preview_mode()`, asi que esos modos no son accesibles desde la interfaz actual.
+Los modos se eligen con el selector de la barra del preview (Full, R, G, B, Alpha, UV). Se agregan al final de `fragment()` (3D sin sombreado, 2D sobre `COLOR`); `tools/verify_node_catalog.gd` pasa cada grafo del proyecto en cada modo por el parser de Godot.
 
 ### 10.10 Integracion con filesystem/import
 
@@ -1257,11 +1257,10 @@ Debilidad confirmada:
 | No hay DCE/optimizacion | los nodos sin uso se emiten igual | codigo generado mas largo; el compilador GPU los elimina | Confirmado |
 | `custom_function` solo devuelve `float` | `IRBuilder` envuelve el body como `float {result} = ...;` | expresiones vectoriales necesitan varios nodos | Confirmado |
 | `sky` y `fog` no tienen preview grande | `shader_preview.gd` los desactiva | menor ergonomia | Confirmado |
-| Modos `R/G/B/Alpha/UV` no tienen UI | `set_preview_mode()` nunca se llama | feature escondida/inaccesible | Confirmado |
 | No hay tests de import plugins ni del ciclo completo de `EditorPlugin` | suite actual | regresiones de integracion aun posibles fuera de panel/canvas/preview | Confirmado |
 | Preview de `particles` podria no ser representativo | el codigo lo trata como material 2D sobre `ColorRect` | requiere validacion manual | Pendiente de validacion |
 
-Resueltas y retiradas de esta tabla: varyings reales entre stages, validacion de `domain_support` (`E013`) y filtrado por dominio en la busqueda, defaults de `properties_schema`, preview dentro de cada nodo, nombres de parametros validados (`E060`/`E061`), un solo nodo de cada output (`E031`), ejemplos `.gssubgraph` (`shader_assets/subgraphs/`), descripcion de `plugin.cfg`, versiones alineadas y archivo `LICENSE`.
+Resueltas y retiradas de esta tabla: varyings reales entre stages, validacion de `domain_support` (`E013`) y filtrado por dominio en la busqueda, defaults de `properties_schema`, preview dentro de cada nodo, nombres de parametros validados (`E060`/`E061`), un solo nodo de cada output (`E031`), selector de modos R/G/B/Alpha/UV en el preview, ejemplos `.gssubgraph` (`shader_assets/subgraphs/`), descripcion de `plugin.cfg`, versiones alineadas y archivo `LICENSE`.
 
 ## 16. Buenas practicas recomendadas
 
