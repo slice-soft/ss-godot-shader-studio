@@ -19,6 +19,11 @@ const LIGHT := "light"
 const _ORDER := {VERTEX: 0, FRAGMENT: 1, LIGHT: 2}
 
 
+## Uniforms (parameter nodes) are readable from every stage and never need a varying.
+static func is_stage_free(definition_id: String) -> bool:
+	return definition_id.begins_with("parameter/")
+
+
 static func stage_rank(stage: String) -> int:
 	return _ORDER.get(stage, 1)
 
