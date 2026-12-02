@@ -38,11 +38,39 @@ func test_canvas_item_shader_uses_2d_preview() -> void:
 	assert_not_null(_preview._color_rect.material)
 
 
-func test_unsupported_shader_hides_preview() -> void:
-	_preview.apply_shader("shader_type sky;\nvoid sky() {\n\tCOLOR = vec3(0.0);\n}\n")
-
-	assert_false(_preview._node3d.visible)
+func test_sky_shader_becomes_the_preview_sky() -> void:
+	var code := "shader_type sky;\nvoid sky() {\n\tCOLOR = vec3(0.2, 0.4, 0.9);\n}\n"
+	_preview.apply_shader(code)
+	var env: Environment = _preview._world_env.environment
+	assert_true(_preview._node3d.visible)
 	assert_false(_preview._container_2d.visible)
+	assert_eq(env.background_mode, Environment.BG_SKY)
+	assert_eq(((env.sky.sky_material as ShaderMaterial).shader).code, code)
+	assert_eq(env.reflected_light_source, Environment.REFLECTION_SOURCE_SKY, "the mesh reflects it")
+	assert_false(_preview._fog_volume.visible)
+
+
+func test_fog_shader_fills_a_volume_around_the_mesh() -> void:
+	var code := "shader_type fog;\nvoid fog() {\n\tDENSITY = 1.0;\n}\n"
+	_preview.apply_shader(code)
+	var env: Environment = _preview._world_env.environment
+	assert_true(env.volumetric_fog_enabled)
+	assert_true(_preview._fog_volume.visible)
+	assert_eq(((_preview._fog_volume.material as ShaderMaterial).shader).code, code)
+	assert_eq(_preview._notice.visible, not _preview.fog_is_supported(),
+			"a notice explains a renderer without volumetric fog")
+
+
+func test_preview_world_is_isolated_and_resets() -> void:
+	assert_true((_preview.get_node("SubViewport") as SubViewport).own_world_3d,
+			"sky/fog never leak into the edited scene")
+	_preview.apply_shader("shader_type fog;\nvoid fog() {\n\tDENSITY = 1.0;\n}\n")
+	_preview.apply_shader("shader_type spatial;\nvoid fragment() {\n\tALBEDO = vec3(1.0);\n}\n")
+	var env: Environment = _preview._world_env.environment
+	assert_false(env.volumetric_fog_enabled)
+	assert_eq(env.background_mode, Environment.BG_CLEAR_COLOR)
+	assert_false(_preview._fog_volume.visible)
+	assert_false(_preview._notice.visible)
 
 
 func test_empty_shader_resets_preview_state() -> void:
