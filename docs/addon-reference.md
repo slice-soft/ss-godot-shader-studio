@@ -35,7 +35,6 @@ Cuando este documento contradice docs previas del repositorio, debe prevalecer e
 - Limitaciones principales:
   - no hay backend C++ ni toolchain nativo requerido
   - `parameters`, `subgraph_refs` y `preview_enabled` del formato siguen sin uso; `stage_config` solo filtra la busqueda de nodos
-  - no hay tests de import plugins o del ciclo completo de `EditorPlugin`
 - Estado general del addon: funcional para el nucleo y utilizable para prototipos/controlados; todavia con deuda visible en UX, coherencia documental y seguridad de contratos publicos. Inferido.
 - Nivel de madurez aparente: beta temprana a beta media. El nucleo compila y tiene tests, pero la integracion editor/dominios aun no parece cerrada para produccion exigente sin validacion propia. Inferido.
 - Contexto de uso ideal:
@@ -175,6 +174,7 @@ No es un wrapper sobre `VisualShader`. Confirmado por `README.md` y por la imple
 | `test_port_defaults.gd` | unit tests | `test/unit/test_port_defaults.gd` | Que compila un input sin conectar (valor inline, default, builtin, cero) | Alta |
 | `test_godot_shader_parser.gd` | integration tests | `test/integration/test_godot_shader_parser.gd` | Corre `tools/verify_node_catalog.gd`: cada nodo en cada dominio/stage + grafos del proyecto por el parser de Godot | Alta |
 | `test_graph_combinations.gd` | integration tests | `test/integration/test_graph_combinations.gd` | Corre `tools/verify_graph_combinations.gd`: cada input con cada tipo (directo y por reroute), cada cruce de stage, subgrafos y miles de grafos aleatorios | Alta |
+| `test_import_plugins.gd` | integration tests | `test/integration/test_import_plugins.gd` | Importadores `.gshadergraph`/`.gssubgraph` y ciclo del `EditorPlugin` | Alta |
 | `test_node_values.gd` | integration tests (GPU) | `test/integration/test_node_values.gd` | Corre `tools/verify_node_values.gd`: renderiza nodos con entradas conocidas y compara los valores; solo con `SGS_GPU=1` | Alta |
 
 Observaciones de cobertura:
@@ -185,7 +185,7 @@ Observaciones de cobertura:
 - Requisito de ejecucion: la suite completa ahora corre en modo `--headless --editor` porque varias escenas usan clases exclusivas del editor.
 - Confirmado: `test_graph_combinations` exige que el compilador acepte exactamente las conexiones legales y que Godot acepte cada shader generado; un shader roto a proposito ("canario") prueba que el parser esta activo.
 - Confirmado: `SGS_GPU=1 godot --headless --editor --path . --script test/runner.gd` agrega la verificacion de valores en GPU (abre una ventana pequena; CI la omite).
-- Pendiente: siguen faltando tests de import plugins, del ciclo completo de `EditorPlugin` y de escenarios complejos de `custom_function`.
+- Confirmado: `test_import_plugins` cubre los dos importadores (formato, `_import` real, importer de cada grafo del proyecto) y desactivar/reactivar el plugin dentro del editor.
 
 ### 3.6 Inventario completo de definiciones de nodo de grafo
 
@@ -1252,10 +1252,9 @@ Debilidad confirmada:
 | `stage_config` solo filtra la busqueda de nodos | `graph_canvas.gd` lo usa para el filtro de stage; el emisor genera `light()` y varyings segun el grafo | sin impacto en la compilacion | Confirmado |
 | `parameters`, `subgraph_refs` y `preview_enabled` del documento estan inertes | se serializan pero nada los usa (el preview por nodo guarda su estado en el canvas) | formato adelantado a implementacion | Confirmado |
 | No hay DCE/optimizacion | los nodos sin uso se emiten igual | codigo generado mas largo; el compilador GPU los elimina | Confirmado |
-| No hay tests de import plugins ni del ciclo completo de `EditorPlugin` | suite actual | regresiones de integracion aun posibles fuera de panel/canvas/preview | Confirmado |
 | Preview de `particles` podria no ser representativo | el codigo lo trata como material 2D sobre `ColorRect` | requiere validacion manual | Pendiente de validacion |
 
-Resueltas y retiradas de esta tabla: varyings reales entre stages, validacion de `domain_support` (`E013`) y filtrado por dominio en la busqueda, defaults de `properties_schema`, preview dentro de cada nodo, nombres de parametros validados (`E060`/`E061`), un solo nodo de cada output (`E031`), `custom_function` con tipos `float`..`vec4`, selector de modos R/G/B/Alpha/UV en el preview, preview de `sky` (cielo del mundo del preview) y `fog` (FogVolume, requiere Forward+), ejemplos `.gssubgraph` (`shader_assets/subgraphs/`), descripcion de `plugin.cfg`, versiones alineadas y archivo `LICENSE`.
+Resueltas y retiradas de esta tabla: varyings reales entre stages, validacion de `domain_support` (`E013`) y filtrado por dominio en la busqueda, defaults de `properties_schema`, preview dentro de cada nodo, nombres de parametros validados (`E060`/`E061`), un solo nodo de cada output (`E031`), `custom_function` con tipos `float`..`vec4`, tests de import plugins y del ciclo del `EditorPlugin`, selector de modos R/G/B/Alpha/UV en el preview, preview de `sky` (cielo del mundo del preview) y `fog` (FogVolume, requiere Forward+), ejemplos `.gssubgraph` (`shader_assets/subgraphs/`), descripcion de `plugin.cfg`, versiones alineadas y archivo `LICENSE`.
 
 ## 16. Buenas practicas recomendadas
 
