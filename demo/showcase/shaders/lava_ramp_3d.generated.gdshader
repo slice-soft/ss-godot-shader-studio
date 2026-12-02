@@ -5,9 +5,9 @@
 // ============================================================
 shader_type spatial;
 
-uniform float flow_speed = 0.04;
-uniform float glow = 2.5;
-uniform float noise_scale = 4.0;
+uniform float flow_speed: hint_range(0.0, 0.5, 0.001) = 0.04;
+uniform float glow: hint_range(0.0, 8.0, 0.01) = 2.5;
+uniform float noise_scale: hint_range(0.5, 16.0, 0.01) = 4.0;
 
 vec2 _sgs_grad_hash(vec2 p) {
 	p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
