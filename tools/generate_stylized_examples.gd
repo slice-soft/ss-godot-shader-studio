@@ -62,21 +62,38 @@ class G:
 		doc.set_name(name)
 		doc.set_shader_domain(domain)
 
-	## Adds a node in column `col` (rows fill top to bottom) with properties.
+	## Adds a node in column `col` (stacked top to bottom by estimated height).
 	func n(def_id: String, col: int, props: Dictionary = {}, title: String = "") -> String:
-		var row: int = _col.get(col, 0)
-		_col[col] = row + 1
-		var id := doc.add_node(def_id, Vector2(40 + col * 260, 40 + row * 150))
-		var inst := doc.get_node(id)
 		var def := (Engine.get_singleton("NodeRegistry") as NodeRegistry).get_definition(def_id)
+		var y: float = _col.get(col, 40.0)
+		_col[col] = y + _height(def) + 40.0
+		# Column 0 holds parameter widgets, which are wider than regular nodes.
+		var id := doc.add_node(def_id, Vector2(40 + col * 300 + (100 if col > 0 else 0), y))
+		var inst := doc.get_node(id)
 		inst.set_title(title if not title.is_empty() else def.display_name)
 		for k in props:
 			inst.set_property(k, props[k])
 		return id
 
+	## Rough widget height: header + one row per port; float parameters show a
+	## slider block and colour parameters a picker row.
+	func _height(def: ShaderNodeDefinition) -> float:
+		if def.id == "parameter/float":
+			return 200.0
+		if def.id.begins_with("parameter/"):
+			return 110.0
+		return 50.0 + 32.0 * maxi(def.inputs.size(), def.outputs.size())
+
+	## Float parameters get a slider range that contains their default.
 	func param(kind: String, name: String, default_value: String, title: String = "") -> String:
-		return n("parameter/" + kind, 0, {"param_name": name, "default_value": default_value},
-				title if not title.is_empty() else name.capitalize())
+		var props := {"param_name": name, "default_value": default_value}
+		if kind == "float":
+			var dv := float(default_value)
+			var hi := maxf(1.0, ceilf(dv * 2.0))
+			props["param_min"] = "0.0"
+			props["param_max"] = str(hi)
+			props["param_step"] = "0.001" if hi <= 1.0 else "0.01"
+		return n("parameter/" + kind, 0, props, title if not title.is_empty() else name.capitalize())
 
 	func e(from_id: String, from_port: String, to_id: String, to_port: String) -> void:
 		doc.add_edge(from_id, from_port, to_id, to_port)

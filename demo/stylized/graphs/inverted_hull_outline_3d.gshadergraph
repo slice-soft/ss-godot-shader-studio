@@ -39,7 +39,10 @@
 			},
 			"properties": {
 				"param_name": "outline_width",
-				"default_value": "0.004"
+				"default_value": "0.004",
+				"param_min": "0.0",
+				"param_max": "1.0",
+				"param_step": "0.001"
 			},
 			"stage_scope": "any",
 			"preview_enabled": false
@@ -50,11 +53,14 @@
 			"title": "Screen Constant",
 			"position": {
 				"x": 40.0,
-				"y": 340.0
+				"y": 430.0
 			},
 			"properties": {
 				"param_name": "screen_constant",
-				"default_value": "1.0"
+				"default_value": "1.0",
+				"param_min": "0.0",
+				"param_max": "2.0",
+				"param_step": "0.01"
 			},
 			"stage_scope": "any",
 			"preview_enabled": false
@@ -64,7 +70,7 @@
 			"definition_id": "outline/hull_offset",
 			"title": "Inverted Hull Offset",
 			"position": {
-				"x": 300.0,
+				"x": 440.0,
 				"y": 40.0
 			},
 			"properties": {
@@ -78,7 +84,7 @@
 			"definition_id": "output/vertex_offset",
 			"title": "Vertex Offset",
 			"position": {
-				"x": 560.0,
+				"x": 740.0,
 				"y": 40.0
 			},
 			"properties": {
@@ -92,8 +98,8 @@
 			"definition_id": "output/spatial",
 			"title": "Spatial Output",
 			"position": {
-				"x": 560.0,
-				"y": 190.0
+				"x": 740.0,
+				"y": 162.0
 			},
 			"properties": {
 

@@ -49,7 +49,10 @@
 			},
 			"properties": {
 				"param_name": "bands",
-				"default_value": "2.0"
+				"default_value": "2.0",
+				"param_min": "0.0",
+				"param_max": "4.0",
+				"param_step": "0.01"
 			},
 			"stage_scope": "any",
 			"preview_enabled": false
@@ -60,11 +63,14 @@
 			"title": "Band Softness",
 			"position": {
 				"x": 40.0,
-				"y": 490.0
+				"y": 580.0
 			},
 			"properties": {
 				"param_name": "band_softness",
-				"default_value": "0.12"
+				"default_value": "0.12",
+				"param_min": "0.0",
+				"param_max": "1.0",
+				"param_step": "0.001"
 			},
 			"stage_scope": "any",
 			"preview_enabled": false
@@ -75,11 +81,14 @@
 			"title": "Grain Scale",
 			"position": {
 				"x": 40.0,
-				"y": 640.0
+				"y": 820.0
 			},
 			"properties": {
 				"param_name": "grain_scale",
-				"default_value": "24.0"
+				"default_value": "24.0",
+				"param_min": "0.0",
+				"param_max": "48.0",
+				"param_step": "0.01"
 			},
 			"stage_scope": "any",
 			"preview_enabled": false
@@ -90,11 +99,14 @@
 			"title": "Granulation",
 			"position": {
 				"x": 40.0,
-				"y": 790.0
+				"y": 1060.0
 			},
 			"properties": {
 				"param_name": "granulation",
-				"default_value": "0.35"
+				"default_value": "0.35",
+				"param_min": "0.0",
+				"param_max": "1.0",
+				"param_step": "0.001"
 			},
 			"stage_scope": "any",
 			"preview_enabled": false
@@ -104,7 +116,7 @@
 			"definition_id": "input/uv",
 			"title": "UV",
 			"position": {
-				"x": 300.0,
+				"x": 440.0,
 				"y": 40.0
 			},
 			"properties": {
@@ -118,7 +130,7 @@
 			"definition_id": "stylize/paper_grain",
 			"title": "Paper Grain",
 			"position": {
-				"x": 560.0,
+				"x": 740.0,
 				"y": 40.0
 			},
 			"properties": {
@@ -132,7 +144,7 @@
 			"definition_id": "math/subtract",
 			"title": "Grain - 0.5",
 			"position": {
-				"x": 820.0,
+				"x": 1040.0,
 				"y": 40.0
 			},
 			"properties": {
@@ -146,8 +158,8 @@
 			"definition_id": "math/multiply",
 			"title": "× Granulation",
 			"position": {
-				"x": 820.0,
-				"y": 190.0
+				"x": 1040.0,
+				"y": 194.0
 			},
 			"properties": {
 
@@ -160,8 +172,8 @@
 			"definition_id": "math/add",
 			"title": "Density",
 			"position": {
-				"x": 820.0,
-				"y": 340.0
+				"x": 1040.0,
+				"y": 348.0
 			},
 			"properties": {
 				"a": "1.0"
@@ -174,7 +186,7 @@
 			"definition_id": "stylize/pigment_density",
 			"title": "Pigment Density",
 			"position": {
-				"x": 1080.0,
+				"x": 1340.0,
 				"y": 40.0
 			},
 			"properties": {
@@ -188,7 +200,7 @@
 			"definition_id": "output/spatial",
 			"title": "Spatial Output",
 			"position": {
-				"x": 1340.0,
+				"x": 1640.0,
 				"y": 40.0
 			},
 			"properties": {
@@ -202,8 +214,8 @@
 			"definition_id": "light/normal",
 			"title": "Light Normal",
 			"position": {
-				"x": 300.0,
-				"y": 190.0
+				"x": 440.0,
+				"y": 162.0
 			},
 			"properties": {
 
@@ -216,8 +228,8 @@
 			"definition_id": "light/direction",
 			"title": "Light Direction",
 			"position": {
-				"x": 300.0,
-				"y": 340.0
+				"x": 440.0,
+				"y": 284.0
 			},
 			"properties": {
 
@@ -230,8 +242,8 @@
 			"definition_id": "light/attenuation",
 			"title": "Light Attenuation",
 			"position": {
-				"x": 300.0,
-				"y": 490.0
+				"x": 440.0,
+				"y": 406.0
 			},
 			"properties": {
 
@@ -244,8 +256,8 @@
 			"definition_id": "lighting/half_lambert",
 			"title": "Half Lambert",
 			"position": {
-				"x": 560.0,
-				"y": 190.0
+				"x": 740.0,
+				"y": 194.0
 			},
 			"properties": {
 
@@ -258,8 +270,8 @@
 			"definition_id": "math/multiply",
 			"title": "× Attenuation",
 			"position": {
-				"x": 560.0,
-				"y": 340.0
+				"x": 740.0,
+				"y": 348.0
 			},
 			"properties": {
 
@@ -272,8 +284,8 @@
 			"definition_id": "lighting/toon_band",
 			"title": "Toon Band",
 			"position": {
-				"x": 820.0,
-				"y": 490.0
+				"x": 1040.0,
+				"y": 502.0
 			},
 			"properties": {
 
@@ -286,8 +298,8 @@
 			"definition_id": "vector/mix",
 			"title": "Shadow → Light",
 			"position": {
-				"x": 1080.0,
-				"y": 190.0
+				"x": 1340.0,
+				"y": 194.0
 			},
 			"properties": {
 				"b": "vec3(1.0)"
@@ -300,8 +312,8 @@
 			"definition_id": "light/color",
 			"title": "Light Color",
 			"position": {
-				"x": 1080.0,
-				"y": 340.0
+				"x": 1340.0,
+				"y": 380.0
 			},
 			"properties": {
 
@@ -314,8 +326,8 @@
 			"definition_id": "light/surface",
 			"title": "Surface (Light)",
 			"position": {
-				"x": 1080.0,
-				"y": 490.0
+				"x": 1340.0,
+				"y": 502.0
 			},
 			"properties": {
 
@@ -328,8 +340,8 @@
 			"definition_id": "vector/multiply",
 			"title": "Vec3 Multiply",
 			"position": {
-				"x": 1340.0,
-				"y": 190.0
+				"x": 1640.0,
+				"y": 354.0
 			},
 			"properties": {
 
@@ -342,8 +354,8 @@
 			"definition_id": "vector/multiply",
 			"title": "Vec3 Multiply",
 			"position": {
-				"x": 1340.0,
-				"y": 340.0
+				"x": 1640.0,
+				"y": 508.0
 			},
 			"properties": {
 
@@ -356,7 +368,7 @@
 			"definition_id": "output/light",
 			"title": "Light Output",
 			"position": {
-				"x": 1600.0,
+				"x": 1940.0,
 				"y": 40.0
 			},
 			"properties": {

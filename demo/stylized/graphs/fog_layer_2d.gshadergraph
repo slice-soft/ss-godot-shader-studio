@@ -34,7 +34,10 @@
 			},
 			"properties": {
 				"param_name": "density",
-				"default_value": "0.85"
+				"default_value": "0.85",
+				"param_min": "0.0",
+				"param_max": "2.0",
+				"param_step": "0.01"
 			},
 			"stage_scope": "any",
 			"preview_enabled": false
@@ -45,7 +48,7 @@
 			"title": "Speed",
 			"position": {
 				"x": 40.0,
-				"y": 340.0
+				"y": 430.0
 			},
 			"properties": {
 				"param_name": "speed",
@@ -60,11 +63,14 @@
 			"title": "Noise Scale",
 			"position": {
 				"x": 40.0,
-				"y": 490.0
+				"y": 580.0
 			},
 			"properties": {
 				"param_name": "noise_scale",
-				"default_value": "3.0"
+				"default_value": "3.0",
+				"param_min": "0.0",
+				"param_max": "6.0",
+				"param_step": "0.01"
 			},
 			"stage_scope": "any",
 			"preview_enabled": false
@@ -75,11 +81,14 @@
 			"title": "Fade Height",
 			"position": {
 				"x": 40.0,
-				"y": 640.0
+				"y": 820.0
 			},
 			"properties": {
 				"param_name": "fade_height",
-				"default_value": "0.75"
+				"default_value": "0.75",
+				"param_min": "0.0",
+				"param_max": "2.0",
+				"param_step": "0.01"
 			},
 			"stage_scope": "any",
 			"preview_enabled": false
@@ -89,7 +98,7 @@
 			"definition_id": "input/uv",
 			"title": "UV",
 			"position": {
-				"x": 300.0,
+				"x": 440.0,
 				"y": 40.0
 			},
 			"properties": {
@@ -103,8 +112,8 @@
 			"definition_id": "input/time",
 			"title": "Time",
 			"position": {
-				"x": 300.0,
-				"y": 190.0
+				"x": 440.0,
+				"y": 162.0
 			},
 			"properties": {
 
@@ -117,7 +126,7 @@
 			"definition_id": "uv/panner",
 			"title": "Panner",
 			"position": {
-				"x": 560.0,
+				"x": 740.0,
 				"y": 40.0
 			},
 			"properties": {
@@ -131,7 +140,7 @@
 			"definition_id": "noise/fbm",
 			"title": "FBM Noise",
 			"position": {
-				"x": 820.0,
+				"x": 1040.0,
 				"y": 40.0
 			},
 			"properties": {
@@ -145,7 +154,7 @@
 			"definition_id": "float/smoothstep",
 			"title": "Wisps",
 			"position": {
-				"x": 1080.0,
+				"x": 1340.0,
 				"y": 40.0
 			},
 			"properties": {
@@ -160,8 +169,8 @@
 			"definition_id": "swizzle/split_vec2",
 			"title": "UV.y",
 			"position": {
-				"x": 560.0,
-				"y": 190.0
+				"x": 740.0,
+				"y": 226.0
 			},
 			"properties": {
 
@@ -174,8 +183,8 @@
 			"definition_id": "float/smoothstep",
 			"title": "Vertical Fade",
 			"position": {
-				"x": 1080.0,
-				"y": 190.0
+				"x": 1340.0,
+				"y": 226.0
 			},
 			"properties": {
 				"edge0": "0.0"
@@ -188,7 +197,7 @@
 			"definition_id": "math/multiply",
 			"title": "Multiply",
 			"position": {
-				"x": 1340.0,
+				"x": 1640.0,
 				"y": 40.0
 			},
 			"properties": {
@@ -202,8 +211,8 @@
 			"definition_id": "math/multiply",
 			"title": "Multiply",
 			"position": {
-				"x": 1340.0,
-				"y": 190.0
+				"x": 1640.0,
+				"y": 194.0
 			},
 			"properties": {
 
@@ -216,8 +225,8 @@
 			"definition_id": "color/color_to_vec3",
 			"title": "Color to Vec3",
 			"position": {
-				"x": 1340.0,
-				"y": 340.0
+				"x": 1640.0,
+				"y": 348.0
 			},
 			"properties": {
 
@@ -230,7 +239,7 @@
 			"definition_id": "swizzle/vec3_append_w",
 			"title": "Vec3 + W",
 			"position": {
-				"x": 1600.0,
+				"x": 1940.0,
 				"y": 40.0
 			},
 			"properties": {
@@ -244,7 +253,7 @@
 			"definition_id": "output/canvas_item",
 			"title": "Canvas Item Output",
 			"position": {
-				"x": 1860.0,
+				"x": 2240.0,
 				"y": 40.0
 			},
 			"properties": {

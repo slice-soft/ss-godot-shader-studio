@@ -54,7 +54,10 @@
 			},
 			"properties": {
 				"param_name": "wobble_strength",
-				"default_value": "0.004"
+				"default_value": "0.004",
+				"param_min": "0.0",
+				"param_max": "1.0",
+				"param_step": "0.001"
 			},
 			"stage_scope": "any",
 			"preview_enabled": false
@@ -65,11 +68,14 @@
 			"title": "Line Width (px)",
 			"position": {
 				"x": 40.0,
-				"y": 490.0
+				"y": 580.0
 			},
 			"properties": {
 				"param_name": "line_width",
-				"default_value": "1.2"
+				"default_value": "1.2",
+				"param_min": "0.0",
+				"param_max": "3.0",
+				"param_step": "0.01"
 			},
 			"stage_scope": "any",
 			"preview_enabled": false
@@ -80,11 +86,14 @@
 			"title": "Depth Edge Threshold",
 			"position": {
 				"x": 40.0,
-				"y": 640.0
+				"y": 820.0
 			},
 			"properties": {
 				"param_name": "depth_sensitivity",
-				"default_value": "0.06"
+				"default_value": "0.06",
+				"param_min": "0.0",
+				"param_max": "1.0",
+				"param_step": "0.001"
 			},
 			"stage_scope": "any",
 			"preview_enabled": false
@@ -95,11 +104,14 @@
 			"title": "Normal Edge Threshold",
 			"position": {
 				"x": 40.0,
-				"y": 790.0
+				"y": 1060.0
 			},
 			"properties": {
 				"param_name": "normal_sensitivity",
-				"default_value": "0.25"
+				"default_value": "0.25",
+				"param_min": "0.0",
+				"param_max": "1.0",
+				"param_step": "0.001"
 			},
 			"stage_scope": "any",
 			"preview_enabled": false
@@ -110,11 +122,14 @@
 			"title": "Edge Darkening",
 			"position": {
 				"x": 40.0,
-				"y": 940.0
+				"y": 1300.0
 			},
 			"properties": {
 				"param_name": "edge_darkening",
-				"default_value": "1.4"
+				"default_value": "1.4",
+				"param_min": "0.0",
+				"param_max": "3.0",
+				"param_step": "0.01"
 			},
 			"stage_scope": "any",
 			"preview_enabled": false
@@ -125,11 +140,14 @@
 			"title": "Paint Radius",
 			"position": {
 				"x": 40.0,
-				"y": 1090.0
+				"y": 1540.0
 			},
 			"properties": {
 				"param_name": "paint_radius",
-				"default_value": "2.0"
+				"default_value": "2.0",
+				"param_min": "0.0",
+				"param_max": "4.0",
+				"param_step": "0.01"
 			},
 			"stage_scope": "any",
 			"preview_enabled": false
@@ -139,7 +157,7 @@
 			"definition_id": "postprocess/fullscreen_quad",
 			"title": "Fullscreen Quad Position",
 			"position": {
-				"x": 300.0,
+				"x": 440.0,
 				"y": 40.0
 			},
 			"properties": {
@@ -153,7 +171,7 @@
 			"definition_id": "output/clip_position",
 			"title": "Clip Position Output",
 			"position": {
-				"x": 560.0,
+				"x": 740.0,
 				"y": 40.0
 			},
 			"properties": {
@@ -167,8 +185,8 @@
 			"definition_id": "sampler/screen",
 			"title": "Screen Sampler",
 			"position": {
-				"x": 300.0,
-				"y": 190.0
+				"x": 440.0,
+				"y": 162.0
 			},
 			"properties": {
 
@@ -181,8 +199,8 @@
 			"definition_id": "sampler/depth",
 			"title": "Depth Sampler",
 			"position": {
-				"x": 300.0,
-				"y": 340.0
+				"x": 440.0,
+				"y": 284.0
 			},
 			"properties": {
 
@@ -195,8 +213,8 @@
 			"definition_id": "sampler/normal_roughness",
 			"title": "Normal-Roughness Sampler",
 			"position": {
-				"x": 300.0,
-				"y": 490.0
+				"x": 440.0,
+				"y": 406.0
 			},
 			"properties": {
 
@@ -209,8 +227,8 @@
 			"definition_id": "input/screen_uv",
 			"title": "Screen UV",
 			"position": {
-				"x": 300.0,
-				"y": 640.0
+				"x": 440.0,
+				"y": 528.0
 			},
 			"properties": {
 
@@ -223,8 +241,8 @@
 			"definition_id": "stylize/uv_wobble",
 			"title": "UV Wobble",
 			"position": {
-				"x": 560.0,
-				"y": 190.0
+				"x": 740.0,
+				"y": 162.0
 			},
 			"properties": {
 				"scale": "9.0"
@@ -237,7 +255,7 @@
 			"definition_id": "filter/kuwahara",
 			"title": "Kuwahara",
 			"position": {
-				"x": 820.0,
+				"x": 1040.0,
 				"y": 40.0
 			},
 			"properties": {
@@ -251,8 +269,8 @@
 			"definition_id": "edge/sobel",
 			"title": "Sobel Edges",
 			"position": {
-				"x": 820.0,
-				"y": 190.0
+				"x": 1040.0,
+				"y": 226.0
 			},
 			"properties": {
 				"thickness": "2.0"
@@ -265,8 +283,8 @@
 			"definition_id": "stylize/paper_grain",
 			"title": "Paper Grain",
 			"position": {
-				"x": 820.0,
-				"y": 340.0
+				"x": 1040.0,
+				"y": 412.0
 			},
 			"properties": {
 				"scale": "38.0"
@@ -279,7 +297,7 @@
 			"definition_id": "stylize/watercolor",
 			"title": "Watercolor Pigment",
 			"position": {
-				"x": 1080.0,
+				"x": 1340.0,
 				"y": 40.0
 			},
 			"properties": {
@@ -293,8 +311,8 @@
 			"definition_id": "vector/mix",
 			"title": "Paper",
 			"position": {
-				"x": 1080.0,
-				"y": 190.0
+				"x": 1340.0,
+				"y": 290.0
 			},
 			"properties": {
 				"b": "vec3(1.0)"
@@ -307,7 +325,7 @@
 			"definition_id": "vector/multiply",
 			"title": "Paint × Paper",
 			"position": {
-				"x": 1340.0,
+				"x": 1640.0,
 				"y": 40.0
 			},
 			"properties": {
@@ -321,8 +339,8 @@
 			"definition_id": "edge/depth",
 			"title": "Depth Edges",
 			"position": {
-				"x": 820.0,
-				"y": 490.0
+				"x": 1040.0,
+				"y": 566.0
 			},
 			"properties": {
 
@@ -335,8 +353,8 @@
 			"definition_id": "edge/normal",
 			"title": "Normal Edges",
 			"position": {
-				"x": 820.0,
-				"y": 640.0
+				"x": 1040.0,
+				"y": 752.0
 			},
 			"properties": {
 
@@ -349,8 +367,8 @@
 			"definition_id": "float/smoothstep",
 			"title": "Depth Lines",
 			"position": {
-				"x": 1080.0,
-				"y": 340.0
+				"x": 1340.0,
+				"y": 476.0
 			},
 			"properties": {
 				"edge0": "0.0"
@@ -363,8 +381,8 @@
 			"definition_id": "float/smoothstep",
 			"title": "Normal Lines",
 			"position": {
-				"x": 1080.0,
-				"y": 490.0
+				"x": 1340.0,
+				"y": 662.0
 			},
 			"properties": {
 				"edge0": "0.05"
@@ -377,8 +395,8 @@
 			"definition_id": "math/max",
 			"title": "Lines",
 			"position": {
-				"x": 1340.0,
-				"y": 190.0
+				"x": 1640.0,
+				"y": 194.0
 			},
 			"properties": {
 
@@ -391,7 +409,7 @@
 			"definition_id": "vector/mix",
 			"title": "Ink",
 			"position": {
-				"x": 1600.0,
+				"x": 1940.0,
 				"y": 40.0
 			},
 			"properties": {
@@ -405,7 +423,7 @@
 			"definition_id": "output/spatial",
 			"title": "Spatial Output",
 			"position": {
-				"x": 1860.0,
+				"x": 2240.0,
 				"y": 40.0
 			},
 			"properties": {
