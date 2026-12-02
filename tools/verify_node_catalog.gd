@@ -1,12 +1,18 @@
 ## Compiles every node of the registry, in every domain and stage it claims to
-## support, through Shader Studio AND Godot's real shader compiler.
+## support, plus every .gshadergraph in the project, through Shader Studio AND
+## Godot's own shader parser.
 ##
-## Needs a real renderer (do NOT pass --headless, which uses the dummy driver):
-##   godot --path . --script tools/verify_node_catalog.gd
-## Optional: SGS_FILTER=<substring> limits the sweep to matching node ids.
+##   godot --headless --path . --script tools/verify_node_catalog.gd   # parser only, < 1 s
+##   godot --path . --script tools/verify_node_catalog.gd              # also renders each case
 ##
-## Each case prints "@@CASE <id> <domain> <stage>" on stderr right before the shader
-## code is set; Godot prints shader errors synchronously on the same stream, so a
+## Godot parses shader code synchronously when `Shader.code` is assigned, even with
+## the headless dummy renderer, so headless runs catch every language error. A real
+## renderer additionally exercises the backend compile (slower: one frame per case).
+## Optional: SGS_FILTER=<substring> limits the sweep to matching node ids;
+## SGS_SKIP_GRAPHS=1 skips the project graphs.
+##
+## Each case prints "@@CASE <what> <domain> <stage>" on stderr right before the
+## shader code is set; Godot prints shader errors on the same stream, so a
 ## "SHADER ERROR" line belongs to the closest preceding marker. The summary line
 ## "@@SGS_FAIL" lists cases Shader Studio itself rejected.
 extends SceneTree
@@ -85,13 +91,56 @@ func _initialize() -> void:
 					sgs_fail.append("%s %s %s" % [id, domain, stage])
 					continue
 				printerr("@@CASE %s %s %s" % [id, domain, stage])
-				var sh := Shader.new()
-				sh.code = code
-				(_materials[domain] as ShaderMaterial).shader = sh
-				await process_frame
+				await _submit(domain, code)
+	if OS.get_environment("SGS_SKIP_GRAPHS").is_empty():
+		cases += await _verify_project_graphs(sgs_fail)
 	printerr("@@SGS_FAIL %d %s" % [sgs_fail.size(), ", ".join(sgs_fail)])
 	printerr("@@DONE cases=%d" % cases)
 	quit()
+
+
+func _submit(domain: String, code: String) -> void:
+	var sh := Shader.new()
+	sh.code = code
+	(_materials[domain] as ShaderMaterial).shader = sh
+	if DisplayServer.get_name() != "headless":
+		await process_frame
+
+
+## Compiles every non-subgraph .gshadergraph under res:// (skipping .godot and
+## hidden folders) so examples and demos are checked by the same parser.
+func _verify_project_graphs(sgs_fail: Array) -> int:
+	var paths: Array = []
+	_collect_graphs("res://", paths)
+	paths.sort()
+	var count := 0
+	for path in paths:
+		var doc := GraphSerializer.new().load(path)
+		if doc == null or doc.get_shader_domain() == "subgraph":
+			continue
+		var result := ShaderGraphCompiler.new().compile_gd(doc, path)
+		count += 1
+		if not result["success"]:
+			sgs_fail.append(path)
+			printerr("@@SGS_ISSUES %s %s" % [path, str(result["issues"])])
+			continue
+		var domain := doc.get_shader_domain()
+		printerr("@@CASE %s %s graph" % [path, domain])
+		await _submit(domain if _materials.has(domain) else "spatial", result["shader_code"])
+	return count
+
+
+func _collect_graphs(dir: String, out: Array) -> void:
+	var d := DirAccess.open(dir)
+	if d == null:
+		return
+	for sub in d.get_directories():
+		if sub.begins_with("."):
+			continue
+		_collect_graphs(dir.path_join(sub), out)
+	for f in d.get_files():
+		if f.ends_with(".gshadergraph"):
+			out.append(dir.path_join(f))
 
 
 func _skip(id: String) -> bool:
