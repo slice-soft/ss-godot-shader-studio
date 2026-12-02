@@ -2,8 +2,6 @@
 ## compile_gd() returns a Dictionary compatible with the existing editor panel code.
 class_name ShaderGraphCompiler
 
-const COMPILER_VERSION := "0.3.0-gdscript"
-
 
 func compile_gd(doc: ShaderGraphDocument, source_path: String = "") -> Dictionary:
 	if not Engine.has_singleton("NodeRegistry"):
@@ -276,7 +274,8 @@ func _make_banner(source_name: String) -> String:
 		"// ============================================================\n"
 		+ "// GENERATED FILE — DO NOT EDIT MANUALLY\n"
 		+ "// Source: %s\n" % source_name
-		+ "// Compiled by: Godot Shader Studio %s\n" % COMPILER_VERSION
+		# No version here: it would rewrite every committed shader on each release.
+		+ "// Compiled by: Godot Shader Studio\n"
 		+ "// ============================================================\n"
 	)
 

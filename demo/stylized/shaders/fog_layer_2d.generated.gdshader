@@ -1,7 +1,7 @@
 // ============================================================
 // GENERATED FILE — DO NOT EDIT MANUALLY
 // Source: res://demo/stylized/graphs/fog_layer_2d.gshadergraph
-// Compiled by: Godot Shader Studio 0.3.0-gdscript
+// Compiled by: Godot Shader Studio
 // ============================================================
 shader_type canvas_item;
 
