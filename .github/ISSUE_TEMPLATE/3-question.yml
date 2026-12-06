@@ -1,0 +1,24 @@
+name: ❓ Question
+description: Ask how to do something. It is also posted to #support on Discord.
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Prefer chatting? Ask directly in **`#support`** on the [Abeki Studio Discord](https://discord.gg/fBY3phPJzV).
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What have you tried?
+      description: Code, docs pages, or commands you already looked at.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: v0.0.0

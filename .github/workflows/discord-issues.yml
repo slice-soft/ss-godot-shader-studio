@@ -1,0 +1,17 @@
+# Posts new issues to Discord, routed by label. Destinations are org secrets
+# (DISCORD_WH_*) managed in ss-discord-iac and ss-github-iac.
+name: Discord issue notify
+
+on:
+  issues:
+    types: [opened, labeled]
+
+jobs:
+  notify:
+    uses: slice-soft/ss-pipeline/.github/workflows/discord-issue-notify.yml@v0
+    with:
+      routes: |
+        bug=DISCORD_WH_GAMEFORGE_SUPPORT
+        question=DISCORD_WH_GAMEFORGE_SUPPORT
+      include-body: true
+    secrets: inherit
