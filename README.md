@@ -90,6 +90,12 @@ A `SHADER ERROR` belongs to the closest preceding `@@CASE` line.
 - After validation, run the `Promote Release` workflow to open the promotion PR from `release` to `main`.
 - Stable releases and downstream docs or landing updates only happen after the promotion merge into `main`.
 
+## Community
+
+- 💬 **Questions and chat:** [Abeki Studio Discord](https://discord.gg/fBY3phPJzV), channel `#support`
+- 🐛 **Bugs, ideas and proposals:** [open an issue](https://github.com/slice-soft/ss-godot-shader-studio/issues/new/choose)
+- 📜 **Governance:** the rules for every SliceSoft project live in [ss-community](https://github.com/slice-soft/ss-community)
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
