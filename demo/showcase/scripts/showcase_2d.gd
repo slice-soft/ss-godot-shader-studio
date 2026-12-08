@@ -26,8 +26,8 @@ func _process(delta: float) -> void:
 	player.position.y = minf(player.position.y + _vy * delta, _ground_y)
 	if player.position.y >= _ground_y and Input.is_key_pressed(KEY_SPACE):
 		_vy = -560.0
-	hud.text = "Flechas / A D mover · Espacio saltar · R disolver orbes\n" \
-		+ "1 normal · 2 Game Boy · 3 acuarela    Post: %s" % ["ninguno", "Game Boy", "acuarela"][post_mode]
+	hud.text = "Arrows / A D move · Space hop · R dissolve orbs\n" \
+		+ "1 none · 2 Game Boy · 3 watercolor    Post: %s" % ["none", "Game Boy", "watercolor"][post_mode]
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -52,7 +52,16 @@ func toggle_dissolve() -> void:
 	var i := 0
 	for s in $Dissolvers.get_children():
 		var m: ShaderMaterial = s.material
-		var from: float = m.get_shader_parameter("threshold")
+		var from := _param(m, "threshold")
 		_tween.tween_method(func(v): m.set_shader_parameter("threshold", v),
 			from, 1.0 if _dissolved else 0.0, 1.4).set_delay(i * 0.2)
 		i += 1
+
+
+## Current value of a shader uniform, or the shader's default when the material
+## leaves it unset (get_shader_parameter returns null then).
+func _param(m: ShaderMaterial, uniform: StringName) -> float:
+	var v = m.get_shader_parameter(uniform)
+	if v == null:
+		v = RenderingServer.shader_get_parameter_default(m.shader.get_rid(), uniform)
+	return float(v) if v != null else 0.0
