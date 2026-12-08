@@ -21,4 +21,4 @@ layout_mode = 2
 
 [node name="Label" type="Label" parent="VBoxContainer"]
 layout_mode = 2
-text = "título del nodo"
+text = "Node title"

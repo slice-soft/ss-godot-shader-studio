@@ -41,7 +41,7 @@ func teardown() -> void:
 func test_new_graph_hint_mentions_recommended_source_and_generated_output() -> void:
 	var hint := _panel.get_node("VBoxContainer/PathHint") as Label
 	assert_contains(hint.text, "res://shader_assets/graphs")
-	assert_contains(hint.text, "Shader generado: se pedira carpeta de salida")
+	assert_contains(hint.text, "Generated shader: you will be asked for an output folder")
 
 
 func test_save_writes_normalized_graph_and_generated_shader_to_selected_folder() -> void:
