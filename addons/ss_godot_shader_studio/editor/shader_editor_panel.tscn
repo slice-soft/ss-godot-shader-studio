@@ -58,7 +58,7 @@ layout_mode = 2
 
 [node name="PathHint" type="Label" parent="VBoxContainer"]
 layout_mode = 2
-text = "Sin guardar. Recomendado: res://shader_assets/graphs"
+text = "Not saved. Recommended: res://shader_assets/graphs"
 
 [node name="HSplitContainer" type="HSplitContainer" parent="VBoxContainer"]
 layout_mode = 2

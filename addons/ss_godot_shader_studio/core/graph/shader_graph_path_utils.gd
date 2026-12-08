@@ -107,32 +107,32 @@ static func risky_save_reason(path: String) -> String:
 	if path.is_empty():
 		return ""
 	if path.begins_with("res://addons/"):
-		return "Guardar graphs dentro de addons mezcla assets fuente con codigo del plugin."
+		return "Saving graphs inside addons/ mixes source assets with plugin code."
 	if path.begins_with("res://.godot/"):
-		return "La carpeta .godot es temporal del editor y no es una ubicacion valida para archivos fuente."
+		return "The .godot folder is the editor's cache and is not a valid place for source files."
 	return ""
 
 
 static func guidance_for_path(path: String, domain: String, generated_shader_path_override: String = "") -> String:
 	var recommended_dir := default_source_dir(domain)
 	if path.is_empty():
-		var pending_text := " | Shader generado: se pedira carpeta de salida antes de escribirlo" \
+		var pending_text := " | Generated shader: you will be asked for an output folder before it is written" \
 				if domain != "subgraph" else ""
-		return "Sin guardar. Recomendado: %s%s" % [recommended_dir, pending_text]
+		return "Not saved. Recommended: %s%s" % [recommended_dir, pending_text]
 
-	var source_kind := "Subgraph fuente" if domain == "subgraph" else "Graph fuente"
+	var source_kind := "Source subgraph" if domain == "subgraph" else "Source graph"
 	var text := "%s: %s" % [source_kind, path]
 	if domain != "subgraph":
 		if generated_shader_path_override.is_empty():
-			text += " | Shader generado: pendiente de carpeta de salida"
+			text += " | Generated shader: waiting for an output folder"
 		else:
-			text += " | Shader generado: %s" % generated_shader_path_override
+			text += " | Generated shader: %s" % generated_shader_path_override
 
 	var warning := risky_save_reason(path)
 	if not warning.is_empty():
-		text += " | Advertencia: %s" % warning
+		text += " | Warning: %s" % warning
 	elif not path.begins_with(recommended_dir):
-		text += " | Recomendado: %s" % recommended_dir
+		text += " | Recommended: %s" % recommended_dir
 
 	return text
 
