@@ -22,3 +22,35 @@ jobs:
       include-root-docs: |
         README.md
     secrets: inherit
+
+  update-landing:
+    needs:
+      - release
+      - release-addons
+    if: needs.release.outputs.releases_created == 'true' && needs.release-addons.result == 'success' && needs.release.outputs.release_channel != 'rc'
+    uses: slice-soft/ss-pipeline/.github/workflows/run-script-and-pr.yml@v0
+    secrets:
+      token: ${{ secrets.CROSS_REPO_TOKEN_GAMEFORGE }}
+    with:
+      repository: slice-soft/ss-landing-shader-studio
+      script-path: scripts/update-shader-studio-version.sh
+      commit-message: "chore(main): update shader studio version"
+      pr-title: "chore(main): update shader studio version"
+      pr-body: "Automated version update after a Shader Studio release."
+      branch: chore/update-shader-studio-version
+
+  update-docs:
+    needs:
+      - release
+      - release-addons
+    if: needs.release.outputs.releases_created == 'true' && needs.release-addons.result == 'success' && needs.release.outputs.release_channel != 'rc'
+    uses: slice-soft/ss-pipeline/.github/workflows/run-script-and-pr.yml@v0
+    secrets:
+      token: ${{ secrets.CROSS_REPO_TOKEN_GAMEFORGE }}
+    with:
+      repository: slice-soft/ss-docs-shader-studio
+      script-path: scripts/update-shader-studio-version.sh
+      commit-message: "chore(main): update shader studio version"
+      pr-title: "chore(main): update shader studio version"
+      pr-body: "Automated version update after a Shader Studio release."
+      branch: chore/update-shader-studio-version
