@@ -136,9 +136,9 @@ func _process(delta: float) -> void:
 	var p := player.global_position
 	_fog_mat.set_shader_parameter("clear_center", p + Vector3(0, 0.8, 0))
 	_grass_mat.set_shader_parameter("player_position", p)
-	hud.text = "WASD mover · Shift correr · Espacio saltar · Q/E o clic derecho girar · rueda zoom\n" \
-		+ "F escudo · R disolver estatuas · 1 normal · 2 Game Boy · 3 acuarela\n" \
-		+ "Post: %s" % ["ninguno", "Game Boy", "acuarela + line art"][post_mode]
+	hud.text = "WASD move · Shift run · Space jump · Q/E or right-click turn · wheel zoom\n" \
+		+ "F shield · R dissolve statues · 1 none · 2 Game Boy · 3 watercolor\n" \
+		+ "Post: %s" % ["none", "Game Boy", "watercolor + line art"][post_mode]
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -169,7 +169,16 @@ func toggle_dissolve() -> void:
 	var i := 0
 	for s in $Statues.get_children():
 		var m: ShaderMaterial = s.material_override
-		var from: float = m.get_shader_parameter("threshold")
+		var from := _param(m, "threshold")
 		_tween.tween_method(func(v): m.set_shader_parameter("threshold", v),
 			from, 1.0 if _dissolved else 0.0, 1.6).set_delay(i * 0.25)
 		i += 1
+
+
+## Current value of a shader uniform, or the shader's default when the material
+## leaves it unset (get_shader_parameter returns null then).
+func _param(m: ShaderMaterial, uniform: StringName) -> float:
+	var v = m.get_shader_parameter(uniform)
+	if v == null:
+		v = RenderingServer.shader_get_parameter_default(m.shader.get_rid(), uniform)
+	return float(v) if v != null else 0.0
