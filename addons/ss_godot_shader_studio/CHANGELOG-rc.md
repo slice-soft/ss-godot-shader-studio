@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.1-rc.1](https://github.com/slice-soft/ss-godot-shader-studio/compare/ss_godot_shader_studio-v0.11.0...ss_godot_shader_studio-v0.11.1-rc.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **editor:** show save-location hints in English ([#119](https://github.com/slice-soft/ss-godot-shader-studio/issues/119)) ([5157653](https://github.com/slice-soft/ss-godot-shader-studio/commit/5157653286fb4ca8d89a4ac232936b8ee5046dbc))
+
 ## [0.11.0-rc.2](https://github.com/slice-soft/ss-godot-shader-studio/compare/ss_godot_shader_studio-v0.11.0-rc.1...ss_godot_shader_studio-v0.11.0-rc.2) (2026-12-02)
 
 

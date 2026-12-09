@@ -385,7 +385,7 @@ func _on_save_file_selected(path: String) -> void:
 	_pending_save_path = ShaderGraphPathUtils.normalize_source_path(path, _document.get_shader_domain())
 	var warning := ShaderGraphPathUtils.risky_save_reason(_pending_save_path)
 	if not warning.is_empty():
-		_path_warning_dialog.dialog_text = "%s\n\nUbicacion recomendada: %s" % [
+		_path_warning_dialog.dialog_text = "%s\n\nRecommended location: %s" % [
 			warning,
 			ShaderGraphPathUtils.default_source_dir(_document.get_shader_domain(), _current_path),
 		]

@@ -34,4 +34,4 @@ func test_guidance_mentions_pending_generated_output_until_folder_is_selected() 
 		ShaderGraphPathUtils.guidance_for_path(
 			"res://shader_assets/graphs/screen_green.gshadergraph",
 			"spatial"),
-		"Shader generado: pendiente de carpeta de salida")
+		"Generated shader: waiting for an output folder")
