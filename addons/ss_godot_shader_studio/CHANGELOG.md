@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.11.1](https://github.com/slice-soft/ss-godot-shader-studio/compare/ss_godot_shader_studio-v0.11.0...ss_godot_shader_studio-v0.11.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **editor:** show save-location hints in English ([#119](https://github.com/slice-soft/ss-godot-shader-studio/issues/119)) ([5157653](https://github.com/slice-soft/ss-godot-shader-studio/commit/5157653286fb4ca8d89a4ac232936b8ee5046dbc))
+
 ## [0.11.0](https://github.com/slice-soft/ss-godot-shader-studio/compare/ss_godot_shader_studio-v0.10.0...ss_godot_shader_studio-v0.11.0) (2026-12-02)
 
 
