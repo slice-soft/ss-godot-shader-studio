@@ -54,3 +54,13 @@ jobs:
       pr-title: "chore(main): update shader studio version"
       pr-body: "Automated version update after a Shader Studio release."
       branch: chore/update-shader-studio-version
+
+  # rc flow: GitHub only honours "Closes #N" for PRs merged into main, so this
+  # closes the issues of PRs merged into release (with a comment naming the PR).
+  close-issues:
+    if: github.ref_name == 'release'
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    uses: slice-soft/ss-pipeline/.github/workflows/close-issues-on-release.yml@v0
